@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SMB | Perfil</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/css/global.css">
+  <link rel="stylesheet" href="../assets/css/dashboard.css">
+  <script src="../assets/js/global.js"></script>
+  <script>
+    checkSesion();
+  </script>
+  <style>
+    .perfil-main {
+      min-height: 100vh;
+      padding: 120px 24px 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+
+    .perfil-main h1 {
+      color: var(--txt-white);
+      font-size: 28px;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+
+  <nav class="dash-navbar">
+    <div class="nav-left">
+      <div class="nav-menu">
+        <button type="button" class="nav-gear" id="btnMenu" aria-label="Abrir menú">⚙️</button>
+        <div class="nav-dropdown" id="navDropdown">
+          <button type="button" onclick="irA('perfil.html')">Mi cuenta</button>
+          <button type="button" onclick="irA('fisico/modulofisico.html')">Módulo Físico</button>
+          <button type="button" onclick="irA('mental/modulomental.html')">Módulo Mental</button>
+          <button type="button" onclick="cerrarSesion()">Cerrar sesión</button>
+        </div>
+      </div>
+
+      <div class="nav-user">
+        <div class="nav-greeting">Hola, <span id="nombreUsuario">Usuario</span> 👋</div>
+      </div>
+    </div>
+
+    <div class="nav-center">
+      <div class="nav-tabs">
+        <button type="button" onclick="irA('dashboard.html')">Panel de control</button>
+        <button type="button" onclick="irA('fisico/modulofisico.html')">Módulo Físico</button>
+        <button type="button" onclick="irA('mental/modulomental.html')">Módulo Mental</button>
+      </div>
+    </div>
+
+    <div class="nav-brand">SMB</div>
+  </nav>
+
+  <main class="perfil-main">
+    <h1>Perfil — próximamente</h1>
+  </main>
+
+  <script>
+    function irA(ruta) {
+      window.location.href = ruta;
+    }
+
+    function cerrarSesion() {
+      sessionStorage.clear();
+      window.location.href = '../index.html';
+    }
+
+    // Muestra el nombre guardado en la sesión.
+    document.getElementById('nombreUsuario').textContent = sessionStorage.getItem('usuario') || 'Usuario';
+
+    // Activa el dropdown del navbar.
+    document.getElementById('btnMenu').addEventListener('click', function (evento) {
+      evento.stopPropagation();
+      document.getElementById('navDropdown').classList.toggle('open');
+    });
+
+    document.addEventListener('click', function () {
+      document.getElementById('navDropdown').classList.remove('open');
+    });
+  </script>
+</body>
+</html>

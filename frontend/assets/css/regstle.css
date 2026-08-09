@@ -1,0 +1,394 @@
+/* Estilos específicos del flujo de registro. */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Inter', 'Segoe UI', Arial, sans-serif;
+}
+
+/* Fondo y distribución general de la pantalla de registro. */
+body {
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: linear-gradient(180deg, #000000, #301d1d, #300202);
+    overflow-x: hidden;
+    overflow-y: auto;
+    padding: 16px;
+}
+
+/* Contenedor general que centra la tarjeta de registro en la pantalla */
+.wrapper {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 0;
+}
+
+/* Tarjeta principal del formulario de registro con bordes redondeados y sombra */
+.card {
+    background: url('../img/fondolr.png') center / cover no-repeat;
+    border-radius: 24px;
+    width: 100%;
+    max-width: 720px;
+    height: 480px;
+    display: flex;
+    overflow: hidden;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+    border: 1px solid #000000;
+    animation: cardEnterRight 640ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+/* Panel izquierdo con imagen de fondo y superposición oscura de bienvenida al registro */
+.panel-left {
+    flex: 1;
+    backdrop-filter: blur(8px) saturate(120%);
+    -webkit-backdrop-filter: blur(8px) saturate(120%);
+    background-color: rgba(0, 0, 0, 0.25);
+    border-right: 1px solid rgba(255, 255, 255, 0.125);
+    clip-path: inset(0);
+    color: #f5f5f5;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 28px 26px;
+}
+
+/* Contenido de texto y botones dentro del panel izquierdo de bienvenida */
+.panel-left-content {
+    max-width: 320px;
+    text-align: center;
+    color: #ffffff;
+    text-shadow: 0 2px 14px rgba(0, 0, 0, 0.75);
+}
+
+.panel-left-content h1 {
+    font-size: 48px;
+    font-weight: 700;
+    margin-bottom: 20px;
+    line-height: 1.2;
+    color: #ffffff;
+}
+
+.panel-left-content p {
+    font-size: 15px;
+    line-height: 1.6;
+    opacity: 0.95;
+    margin-bottom: 26px;
+    color: #ffffff;
+}
+
+/* Botón con borde blanco en el panel de bienvenida para navegar al login */
+.btn-outline {
+    display: inline-block;
+    padding: 11px 28px;
+    border: 2px solid #ffffff;
+    border-radius: 999px;
+    color: #ffffff;
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 14px;
+    transition: background 0.3s ease, color 0.3s ease;
+}
+
+.btn-outline:hover {
+    background: #ffffff;
+    color: #1a1a1a;
+}
+
+/* Panel derecho con fondo gris/plateado claro para los campos del formulario de registro */
+.panel-right {
+    flex: 1;
+    background: linear-gradient(145deg, #e2dede, #d0caca);
+    padding: 28px 26px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Círculo con el logo de la aplicación en la cabecera del formulario */
+.logo {
+    width: 110px;
+    height: 110px;
+    background: #f2efef;
+    border-radius: 50%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin: 0 auto 20px;
+    box-shadow: 0 10px 18px rgba(0, 0, 0, 0.12);
+}
+
+.logo img {
+    width: 85%;
+    height: 85%;
+    object-fit: cover;
+}
+
+/* Mensaje de error de validación en color rojo */
+.msg-error {
+    color: #c40000;
+    font-size: 12px;
+    margin-top: 6px;
+    min-height: 16px;
+    text-align: left;
+    padding-left: 5%;
+    padding-right: 5%;
+}
+
+/* Títulos de los pasos del registro. */
+h1 {
+    margin-bottom: 18px;
+    font-size: 24px;
+    color: #1a1a1a;
+    text-align: center;
+}
+
+/* Grupo que envuelve cada campo de entrada del formulario */
+.input_group {
+    margin: 10px 0;
+    width: 100%;
+}
+
+.input_group input {
+    width: 100%;
+    padding: 14px 15px;
+    border-radius: 16px;
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    background: #f5f4f4;
+    font-size: 13px;
+    font-family: 'Inter', 'Segoe UI', Arial, sans-serif;
+    outline: none;
+    color: #555;
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.06);
+}
+
+.input_group input:focus {
+    box-shadow: 0 0 0 2px rgba(196, 0, 0, 0.25);
+    border-color: rgba(196, 0, 0, 0.28);
+}
+
+.input_group .input_eye input {
+    width: 100%;
+}
+
+/* Botón principal de acción (rojo con bordes redondeados y sombra) */
+.btn {
+    margin-top: 18px;
+    background: #c40000;
+    color: white;
+    border: none;
+    min-width: 130px;
+    padding: 12px 26px;
+    border-radius: 16px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 15px;
+    transition: background 0.3s ease, transform 0.25s ease, box-shadow 0.25s ease;
+    box-shadow: 0 8px 18px rgba(196, 0, 0, 0.24);
+}
+
+.btn:hover {
+    background: #a10505;
+    transform: translateY(-2px);
+}
+
+/* Paso del registro que se encuentra oculto en el flujo */
+.paso.oculto {
+    display: none;
+}
+
+/* Paso activo y visible del flujo de registro */
+.paso {
+    width: 100%;
+    max-width: 300px;
+    text-align: center;
+}
+
+.paso:not(.oculto) {
+    animation: fadeInStep 0.4s ease-out forwards;
+}
+
+@keyframes fadeInStep {
+    0% {
+        opacity: 0;
+        transform: translateY(15px);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Indicador de barra de progreso superior de los pasos */
+.progress {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 22px;
+    gap: 8px;
+}
+
+/* Círculo indicador de número de paso */
+.step {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: #cccccc;
+    color: #888;
+    font-size: 13px;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Círculo de paso actual de color rojo */
+.step.active {
+    background: #c40000;
+    color: white;
+}
+
+/* Círculo de paso ya completado de color gris */
+.step.done {
+    background: url('../img/rdy.png') center / cover no-repeat;
+    color: transparent;
+}
+
+/* Línea horizontal de conexión entre los círculos de paso */
+.line {
+    width: 38px;
+    height: 2px;
+    background: #cccccc;
+}
+
+/* Línea de conexión de paso completado en color gris oscuro */
+.line.active {
+    background: #888888;
+}
+
+/* Grupo contenedor de los botones inferiores de navegación */
+.btn-group {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 18px;
+}
+
+.btn-group .btn {
+    margin-top: 0;
+}
+
+/* Botón gris para regresar al paso anterior */
+.btn-back {
+    background: #888888;
+    box-shadow: none;
+}
+
+.btn-back:hover {
+    background: #666666;
+}
+
+/* Texto secundario informativo para errores o instrucciones */
+.error-text {
+    margin-top: 18px;
+    margin-bottom: 0;
+    font-size: 14px;
+    color: #444;
+}
+
+/* Enlace de registro rápido resaltado en rojo */
+.register {
+    color: #c40000;
+    font-weight: 600;
+    text-decoration: underline;
+    font-size: 14px;
+}
+
+/* Logotipo en el paso de registro completado con éxito */
+.logo.completado {
+    overflow: hidden;
+}
+
+.logo.completado img {
+    width: 75%;
+    height: 75%;
+}
+
+/* Logotipo en el paso que indica un error */
+.logo.error {
+    overflow: hidden;
+}
+
+.logo.error img {
+    width: 70%;
+    height: 70%;
+}
+
+/* Envoltorio para los campos con icono de ojo para visualizar contraseña */
+.input_eye {
+    position: relative;
+}
+
+.input_eye span {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    cursor: pointer;
+    font-size: 16px;
+}
+
+@media (max-width: 768px) {
+    /* Cambio de la tarjeta a diseño vertical en pantallas móviles */
+    .card {
+        flex-direction: column;
+        height: auto;
+        min-height: 480px;
+    }
+
+    /* Ajuste de espaciado en el panel izquierdo de bienvenida para móviles */
+    .panel-left {
+        padding: 30px 24px;
+    }
+
+    .panel-left-content h1 {
+        font-size: 36px;
+    }
+
+    /* Ajuste de espaciado en el panel del formulario para móviles */
+    .panel-right {
+        padding: 28px 22px 24px;
+    }
+}
+
+/* Bloqueo de interacciones durante la animación de cambio a login */
+.card.is-switching-login {
+    pointer-events: none;
+    animation: cardExitRight 640ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+@keyframes cardEnterRight {
+    0% {
+        opacity: 0;
+        transform: translateX(150px) scale(0.8);
+    }
+    100% {
+        opacity: 1;
+        transform: translateX(0) scale(1);
+    }
+}
+
+@keyframes cardExitRight {
+    0% {
+        opacity: 1;
+        transform: translateX(0) scale(1);
+    }
+    100% {
+        opacity: 0;
+        transform: translateX(150px) scale(0.8);
+    }
+}

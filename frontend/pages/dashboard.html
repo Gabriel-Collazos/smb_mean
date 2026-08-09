@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SMB | Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/css/global.css">
+  <link rel="stylesheet" href="../assets/css/dashboard.css">
+</head>
+<body>
+
+  <!-- Barra superior del dashboard. -->
+  <!-- Barra superior con navegación y saludo del usuario -->
+  <nav class="dash-navbar">
+    <div class="nav-left">
+      <div class="nav-menu">
+        <div class="nav-dropdown" id="navDropdown">
+          <button type="button" onclick="irA('perfil.html')">Mi cuenta</button>
+          <button type="button" onclick="irA('fisico/modulofisico.html')">Módulo Físico</button>
+          <button type="button" onclick="irA('mental/modulomental.html')">Módulo Mental</button>
+          <button type="button" onclick="cerrarSesion()">Cerrar sesión</button>
+        </div>
+      </div>
+
+      <!-- Saludo visible al usuario autenticado -->
+      <div class="nav-user">
+        <div class="nav-greeting">Hola, <span id="nombreUsuario">Usuario</span> 👋</div>
+      </div>
+    </div>
+
+    <div class="nav-center">
+      <div class="nav-tabs">
+        <button type="button" class="active" onclick="irA('dashboard.html')">Menu</button>
+        <button type="button" onclick="irA('fisico/modulofisico.html')">Módulo Físico</button>
+        <button type="button" onclick="irA('mental/modulomental.html')">Módulo Mental</button>
+      </div>
+    </div>
+
+    <div class="nav-brand">
+      <button type="button" class="nav-gear nav-gear--right" id="btnMenu" aria-label="Abrir menú">
+        <img src="../assets/img/settings.png" alt="Configuración" class="nav-gear-icon">
+      </button>
+    </div>
+
+  </nav>
+
+  <!-- Franja motivacional de ancho completo debajo de la navbar -->
+  <div class="nav-message-window" id="carouselWindow">
+    <p class="nav-message-text is-current" id="fraseCarrusel">Cargando frase...</p>
+  </div>
+
+  <!-- Contenido principal del dashboard. -->
+  <!-- Contenido principal del panel de control -->
+  <main class="dashboard-main">
+    <section class="dashboard-left">
+      <section class="calendar-card">
+        <!-- Resumen rápido de rachas, logros y metas -->
+        <div class="stats-row">
+          <article class="mini-stat">
+            <div class="mini-stat-icon">🔥</div>
+            <div class="mini-stat-value" id="rachaVal">0</div>
+            <div class="mini-stat-label">Racha actual</div>
+          </article>
+
+          <article class="mini-stat">
+            <div class="mini-stat-icon">🏆</div>
+            <div class="mini-stat-value" id="logrosVal">0/6</div>
+            <div class="mini-stat-label">Logros</div>
+          </article>
+
+          <article class="mini-stat">
+            <div class="mini-stat-icon">🎯</div>
+            <div class="mini-stat-value" id="metasVal">0/0</div>
+            <div class="mini-stat-label">Metas</div>
+          </article>
+        </div>
+
+        <div class="calendar-header">
+          <button type="button" onclick="cambiarMes(-1)" aria-label="Mes anterior">←</button>
+          <div class="calendar-title-box">
+            <h1 id="calendarTitle">Mes</h1>
+            <span id="fechaVal">mié 27</span>
+          </div>
+          <button type="button" onclick="cambiarMes(1)" aria-label="Mes siguiente">→</button>
+        </div>
+        <div class="calendar-weekdays">
+          <span>L</span>
+          <span>M</span>
+          <span>X</span>
+          <span>J</span>
+          <span>V</span>
+          <span>S</span>
+          <span>D</span>
+        </div>
+        <div class="calendar-grid" id="calendarGrid"></div>
+      </section>
+    </section>
+
+    <section class="dashboard-right">
+      <article class="coins-level-card">
+        <div id="monedasTexto">🪙 0 FlameCoins</div>
+        <div id="nivelTexto">Nivel 1 — Principiante 🌱</div>
+      </article>
+
+      <article class="start-card">
+        <button type="button" class="start-big-btn" onclick="irA('fisico/modulofisico.html')">Comenzar 🚀</button>
+      </article>
+    </section>
+  </main>
+
+  <nav class="bottom-tabs">
+    <button type="button" onclick="irA('perfil.html')"><span>👤</span>Perfil</button>
+    <button type="button" onclick="irA('fisico/modulofisico.html')"><span>🏋️</span>Físico</button>
+    <button type="button" onclick="irA('mental/modulomental.html')"><span>🧠</span>Mental</button>
+    <button type="button" class="active" onclick="irA('dashboard.html')"><span>💪</span>SMB</button>
+  </nav>
+
+  <script src="../assets/js/global.js"></script>
+  <script>
+    checkSesion();
+
+    var frases = [
+      'Hoy puedes avanzar con una acción pequeña y honesta.',
+      'La constancia convierte los intentos en resultados.',
+      'Tu progreso no necesita ruido, necesita repetición.',
+      'Respira, enfócate y da el siguiente paso.',
+      'Cada día cuenta cuando decides cuidarte.',
+      'No compites con nadie: mejoras tu propio camino.',
+      'Lo difícil se vuelve posible cuando empiezas.',
+      'Un paso simple también es progreso real.',
+      'La disciplina crece cuando la practicas con calma.',
+      'Hoy es buen día para cumplirte una promesa.',
+      'Tu energía aparece muchas veces después de moverte.',
+      'Cuidarte es una decisión valiosa, no un premio.',
+      'El avance pequeño sigue siendo avance.',
+      'Mantén la mirada en lo que sí puedes hacer.',
+      'La versión que quieres ser se construye hoy.',
+      'No todo debe salir perfecto para valer la pena.',
+      'La paciencia también entrena tu fortaleza.',
+      'Hazlo con calma, pero hazlo.',
+      'Tu esfuerzo de hoy suma aunque nadie lo vea.',
+      'La motivación cambia; tu compromiso puede quedarse.',
+      'Cada intento te enseña cómo seguir mejor.'
+    ];
+
+    var logrosBase = [
+      { id: 'primera_rutina', nombre: 'Primera rutina', icono: '🥇' },
+      { id: 'racha_3', nombre: 'Racha 3 días', icono: '🔥' },
+      { id: 'racha_7', nombre: 'Racha 7 días', icono: '🔥🔥' },
+      { id: 'lector', nombre: 'Lector', icono: '📚' },
+      { id: 'puntual', nombre: 'Puntual', icono: '⏰' },
+      { id: 'constante', nombre: 'Constante', icono: '💪' }
+    ];
+
+    var fraseActual = 0;
+    var mesCalendario = new Date();
+    var carruselTimer = null;
+
+    function irA(ruta) {
+      window.location.href = ruta;
+    }
+
+    function cerrarSesion() {
+      sessionStorage.clear();
+      window.location.href = '../index.html';
+    }
+
+    // Lee un arreglo guardado en localStorage y evita errores si está vacío.
+    function leerArray(clave) {
+      var texto = localStorage.getItem(clave);
+      var datos = [];
+
+      if (texto === null || texto === '') {
+        return datos;
+      }
+
+      try {
+        datos = JSON.parse(texto);
+      } catch (error) {
+        datos = [];
+      }
+
+      if (Array.isArray(datos)) {
+        return datos;
+      }
+
+      return [];
+    }
+
+    // Convierte una fecha a formato YYYY-MM-DD para comparar con localStorage.
+    function fechaLocal(fecha) {
+      var anio = fecha.getFullYear();
+      var mes = String(fecha.getMonth() + 1).padStart(2, '0');
+      var dia = String(fecha.getDate()).padStart(2, '0');
+      return anio + '-' + mes + '-' + dia;
+    }
+
+    // Verifica si una fecha guardada coincide con la fecha buscada.
+    function incluyeFecha(dias, fechaBuscada) {
+      var i;
+
+      for (i = 0; i < dias.length; i++) {
+        if (dias[i] === fechaBuscada) {
+          return true;
+        }
+      }
+
+      return false;
+    }
+
+    // Suma monedas una sola vez por día según los logros diarios.
+    function aplicarBonusDiario(diasCompletados, racha, recordatorios) {
+      var hoy = fechaLocal(new Date());
+      var ultimoBonus = localStorage.getItem('smb_ultimo_bonus');
+      var monedas = parseInt(localStorage.getItem('smb_monedas') || '0', 10);
+
+      if (isNaN(monedas)) {
+        monedas = 0;
+      }
+
+      if (ultimoBonus !== hoy) {
+        if (incluyeFecha(diasCompletados, hoy)) {
+          monedas = monedas + 10;
+        }
+
+        if (racha >= 7) {
+          monedas = monedas + 25;
+        }
+
+        if (recordatorios.length >= 1) {
+          monedas = monedas + 5;
+        }
+
+        localStorage.setItem('smb_monedas', String(monedas));
+        localStorage.setItem('smb_ultimo_bonus', hoy);
+      }
+    }
+
+    // Calcula el nivel del usuario según sus FlameCoins.
+    function calcularNivel(monedas) {
+      var nivel = {
+        numero: 1,
+        nombre: 'Principiante 🌱',
+        minimo: 0,
+        maximo: 49,
+        porcentaje: 0,
+        nota: ''
+      };
+
+      if (monedas >= 500) {
+        nivel.numero = 5;
+        nivel.nombre = 'Élite 🏆';
+        nivel.minimo = 500;
+        nivel.maximo = 500;
+        nivel.porcentaje = 100;
+        nivel.nota = 'Nivel máximo alcanzado';
+        return nivel;
+      }
+
+      if (monedas >= 300) {
+        nivel.numero = 4;
+        nivel.nombre = 'Atleta 💪';
+        nivel.minimo = 300;
+        nivel.maximo = 499;
+      } else if (monedas >= 150) {
+        nivel.numero = 3;
+        nivel.nombre = 'Comprometido 🔥';
+        nivel.minimo = 150;
+        nivel.maximo = 299;
+      } else if (monedas >= 50) {
+        nivel.numero = 2;
+        nivel.nombre = 'Aprendiz ⚡';
+        nivel.minimo = 50;
+        nivel.maximo = 149;
+      }
+
+      nivel.porcentaje = Math.round(((monedas - nivel.minimo) / (nivel.maximo - nivel.minimo + 1)) * 100);
+
+      if (nivel.porcentaje < 0) {
+        nivel.porcentaje = 0;
+      }
+
+      if (nivel.porcentaje > 100) {
+        nivel.porcentaje = 100;
+      }
+
+      return nivel;
+    }
+
+    // Evalúa los logros disponibles y guarda los desbloqueados.
+    function evaluarLogros(diasCompletados, racha, recordatorios) {
+      var desbloqueados = [];
+
+      if (diasCompletados.length >= 1) {
+        desbloqueados.push('primera_rutina');
+      }
+
+      if (racha >= 3) {
+        desbloqueados.push('racha_3');
+      }
+
+      if (racha >= 7) {
+        desbloqueados.push('racha_7');
+      }
+
+      if (localStorage.getItem('smb_visito_libros')) {
+        desbloqueados.push('lector');
+      }
+
+      if (recordatorios.length >= 1) {
+        desbloqueados.push('puntual');
+      }
+
+      if (diasCompletados.length >= 10) {
+        desbloqueados.push('constante');
+      }
+
+      localStorage.setItem('smb_logros', JSON.stringify(desbloqueados));
+      return desbloqueados;
+    }
+
+    // Dibuja el calendario mensual en modo solo lectura.
+    function renderCalendario() {
+      var diasCompletados = leerArray('smb_dias_completados');
+      var grid = document.getElementById('calendarGrid');
+      var titulo = document.getElementById('calendarTitle');
+      var anio = mesCalendario.getFullYear();
+      var mes = mesCalendario.getMonth();
+      var primerDia = new Date(anio, mes, 1);
+      var totalDias = new Date(anio, mes + 1, 0).getDate();
+      var espacioInicial = primerDia.getDay() === 0 ? 6 : primerDia.getDay() - 1;
+      var hoy = fechaLocal(new Date());
+      var i;
+      var dia;
+
+      grid.innerHTML = '';
+      titulo.textContent = mesCalendario.toLocaleDateString('es-CO', { month: 'long', year: 'numeric' });
+
+      for (i = 0; i < espacioInicial; i++) {
+        var vacio = document.createElement('span');
+        vacio.className = 'calendar-day empty';
+        grid.appendChild(vacio);
+      }
+
+      for (dia = 1; dia <= totalDias; dia++) {
+        var fecha = new Date(anio, mes, dia);
+        var clave = fechaLocal(fecha);
+        var celda = document.createElement('span');
+
+        celda.className = 'calendar-day';
+        celda.textContent = String(dia);
+
+        if (incluyeFecha(diasCompletados, clave)) {
+          celda.className = celda.className + ' completed';
+        }
+
+        if (clave === hoy) {
+          celda.className = celda.className + ' today';
+        }
+
+        grid.appendChild(celda);
+      }
+    }
+
+    function cambiarMes(cantidad) {
+      mesCalendario = new Date(mesCalendario.getFullYear(), mesCalendario.getMonth() + cantidad, 1);
+      renderCalendario();
+    }
+
+    // Cambia la frase usando una animación horizontal sencilla.
+    function renderFrase() {
+      var ventana = document.getElementById('carouselWindow');
+      var actual = document.getElementById('fraseCarrusel');
+
+      if (!ventana || !actual) {
+        return;
+      }
+
+      var nueva = document.createElement('p');
+      nueva.className = 'nav-message-text is-entering';
+      nueva.id = 'fraseCarrusel';
+      nueva.textContent = frases[fraseActual];
+
+      actual.removeAttribute('id');
+      actual.className = 'nav-message-text is-current';
+      ventana.appendChild(nueva);
+
+      window.requestAnimationFrame(function () {
+        actual.className = actual.className + ' is-exiting';
+        nueva.className = nueva.className + ' is-active';
+      });
+
+      window.setTimeout(function () {
+        if (actual.parentNode) {
+          actual.parentNode.removeChild(actual);
+        }
+        nueva.className = 'nav-message-text is-current';
+      }, 780);
+    }
+
+    function avanzarCarrusel() {
+      fraseActual = fraseActual + 1;
+
+      if (fraseActual >= frases.length) {
+        fraseActual = 0;
+      }
+
+      renderFrase();
+    }
+
+    function iniciarCarrusel() {
+      carruselTimer = window.setInterval(avanzarCarrusel, 5000);
+    }
+
+    // Activa el menú de configuración del navbar.
+    function iniciarMenu() {
+      var boton = document.getElementById('btnMenu');
+      var menu = document.getElementById('navDropdown');
+
+      if (!boton || !menu) {
+        return;
+      }
+
+      boton.addEventListener('click', function (evento) {
+        evento.stopPropagation();
+        menu.classList.toggle('open');
+      });
+
+      document.addEventListener('click', function () {
+        menu.classList.remove('open');
+      });
+    }
+
+    // Carga todos los datos principales del dashboard.
+    function iniciarDashboard() {
+      var nombre = sessionStorage.getItem('usuario') || 'Usuario';
+      var diasCompletados = leerArray('smb_dias_completados');
+      var recordatorios = leerArray('smb_recordatorios');
+      var racha = parseInt(localStorage.getItem('smb_racha') || '0', 10);
+      var monedas;
+      var nivel;
+      var logros;
+      var fechaTexto;
+
+      if (isNaN(racha)) {
+        racha = 0;
+      }
+
+      aplicarBonusDiario(diasCompletados, racha, recordatorios);
+
+      monedas = parseInt(localStorage.getItem('smb_monedas') || '0', 10);
+      if (isNaN(monedas)) {
+        monedas = 0;
+      }
+
+      nivel = calcularNivel(monedas);
+      logros = evaluarLogros(diasCompletados, racha, recordatorios);
+      fechaTexto = new Date().toLocaleDateString('es-CO', { weekday: 'short', day: 'numeric' });
+      document.getElementById('nombreUsuario').textContent = nombre;
+      document.getElementById('monedasTexto').textContent = '🪙 ' + monedas + ' FlameCoins';
+      document.getElementById('nivelTexto').textContent = 'Nivel ' + nivel.numero + ' — ' + nivel.nombre;
+      document.getElementById('fechaVal').textContent = fechaTexto;
+      document.getElementById('logrosVal').textContent = logros.length + '/' + logrosBase.length;
+      if (recordatorios.length > 0) {
+        document.getElementById('metasVal').textContent = String(recordatorios.length);
+      } else {
+        document.getElementById('metasVal').textContent = '0/0';
+      }
+      document.getElementById('rachaVal').textContent = String(racha);
+
+      if (racha > 0) {
+        document.getElementById('rachaVal').className = 'mini-stat-value active-streak';
+      } else {
+        document.getElementById('rachaVal').className = 'mini-stat-value muted-streak';
+      }
+
+      document.getElementById('fraseCarrusel').textContent = frases[fraseActual];
+      iniciarCarrusel();
+      renderCalendario();
+      iniciarMenu();
+    }
+
+    iniciarDashboard();
+  </script>
+</body>
+</html>

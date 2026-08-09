@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SMB</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=block" rel="stylesheet">
+    <link rel="stylesheet" href="assets/css/loginstle.css">
+</head>
+
+<body>
+
+<!-- Sección principal de acceso al sistema. -->
+<section class="container">
+    <!-- Tarjeta que organiza el formulario y el panel informativo. -->
+    <div class="split-card">
+
+        <!-- Panel izquierdo: formulario de inicio de sesión. -->
+        <div class="panel-left">
+            <form class="login-form" onsubmit="return false;">
+
+                <!-- Texto principal del formulario de acceso -->
+                <h2 class="login-title">Inicia sesión aquí</h2>
+
+                <!-- Campo para ingresar el correo o usuario -->
+                <div class="input_group">
+                    <input type="text" id="usuario" placeholder="Correo electronico">
+                    <p class="msg-error" id="errUsuario"></p>
+                </div>
+
+                <!-- Campo para ingresar la contraseña -->
+                <div class="input_group">
+                    <div class="password-wrap">
+                        <input type="password" id="password" placeholder="Contraseña">
+                        <button type="button" class="show-password-option" id="showPassword" aria-pressed="false" aria-label="Ver contraseña">
+                            <img src="assets/img/showno.png" alt="" class="show-password-icon" id="showPasswordIcon">
+                        </button>
+                    </div>
+                    <p class="msg-error" id="errPassword"></p>
+                </div>
+
+                <!-- Opción para recordar la sesión -->
+                <div class="login-options">
+                    <label class="remember-option">
+                        <input type="checkbox" id="rememberMe" class="remember-checkbox">
+                        <span>Recordarme</span>
+                    </label>
+                </div>
+
+                <!-- Botón para entrar al sistema -->
+                <button type="button" class="btn" onclick="acceder()">Acceder</button>
+                <a href="#" class="forgot-link forgot-link-bottom" id="forgotPassword">¿Olvidaste tu contraseña?</a>
+                <p id="msg-exito"></p>
+
+            </form>
+        </div>
+
+        <!-- Panel lateral de bienvenida para nuevos usuarios -->
+        <div class="panel-right">
+            <div class="panel-right-overlay"></div>
+            <div class="panel-right-content">
+                <!-- Texto principal de bienvenida -->
+                <h1>Bienvenido de nuevo</h1>
+                <p class="panel-desc">
+                    Pequeños pasos, grandes cambios. Todo lo que necesitas para crecer está en un solo lugar.
+                </p>
+                <p class="panel-register-text">¿Aún no tienes cuenta?</p>
+                <a href="pages/reg.html" class="btn-outline">Regístrate ahora</a>
+            </div>
+        </div>
+
+    </div>
+</section>
+
+<script src="assets/js/log.js"></script>
+
+</body>
+</html>

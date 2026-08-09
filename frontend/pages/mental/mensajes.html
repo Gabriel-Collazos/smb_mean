@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SMB — Mensajes Motivacionales</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../assets/css/global.css">
+  <style>
+    .page-header { margin-bottom: 28px; }
+    .page-header h1 { font-size: 26px; font-weight: 700; color: var(--txt-white); }
+    .page-header p  { font-size: 14px; color: rgba(255,255,255,0.4); margin-top: 4px; }
+
+    .frase-card {
+      background: var(--bg-card);
+      border-radius: var(--radius-md);
+      border-top: 3px solid var(--rojo);
+      padding: 36px 32px;
+      box-shadow: var(--shadow-card);
+      text-align: center;
+      margin-bottom: 16px;
+      min-height: 180px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      transition: var(--transition);
+    }
+
+    .frase-comilla { font-size: 48px; color: var(--rojo); line-height: 1; opacity: 0.5; }
+
+    .frase-texto {
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--txt-primary);
+      line-height: 1.5;
+      max-width: 600px;
+    }
+
+    .frase-tag {
+      font-size: 12px;
+      color: var(--txt-secondary);
+      font-style: italic;
+      min-height: 16px;
+    }
+
+    .frase-card.animando { animation: fadeInUp 0.35s ease both; }
+
+    .btn-nueva {
+      width: 100%;
+      padding: 14px;
+      background: var(--rojo);
+      color: white;
+      border: none;
+      border-radius: var(--radius-xl);
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: var(--transition);
+      font-family: 'Poppins', sans-serif;
+    }
+
+    .btn-nueva:hover { background: var(--rojo-hover); transform: translateY(-1px); }
+
+    @media (max-width: 600px) {
+      .frase-texto { font-size: 16px; }
+    }
+  </style>
+</head>
+<body>
+
+  <nav class="navbar">
+    <div class="navbar__brand">
+      <div class="navbar__brand-icon">💪</div>
+      SM<span>B</span>
+    </div>
+    <ul class="navbar__links">
+      <li><a href="../dashboard.html">Dashboard</a></li>
+      <li><a href="../fisico/modulofisico.html">Módulo Físico</a></li>
+      <li><a href="modulomental.html" class="active">Módulo Mental</a></li>
+    </ul>
+    <div class="navbar__actions">
+      <div class="date-chip">📅 <span id="fechaHoy"></span></div>
+      <div class="navbar__user">
+        <div class="navbar__avatar" id="avatarInicial">U</div>
+        <span id="nombreNav">Usuario</span>
+      </div>
+      <button class="btn-logout" onclick="cerrarSesion()">Salir</button>
+    </div>
+  </nav>
+
+  <div class="page-wrapper">
+    <div class="page-content">
+
+      <div class="page-header anim-1">
+        <h1>💬 Mensajes motivacionales</h1>
+        <p>Un mensaje para empezar el día con energía.</p>
+      </div>
+
+      <div class="frase-card anim-3" id="fraseCard">
+        <div class="frase-comilla">"</div>
+        <div class="frase-texto" id="fraseTexto"></div>
+        <div class="frase-tag" id="fraseTag"></div>
+      </div>
+
+      <button type="button" class="btn-nueva anim-4" onclick="nuevaFrase()">🔄 Nueva frase</button>
+
+    </div>
+  </div>
+
+  <script src="../../assets/js/global.js"></script>
+  <script>
+    checkSesion();
+
+    const nombre = sessionStorage.getItem('usuario') || 'Atleta';
+    document.getElementById('nombreNav').textContent = nombre;
+    document.getElementById('avatarInicial').textContent = nombre.charAt(0).toUpperCase();
+    document.getElementById('fechaHoy').textContent =
+      new Date().toLocaleDateString('es-CO', { weekday:'short', day:'numeric', month:'short' });
+
+    const frases = [
+      'Hoy es un buen día para dar un paso más hacia lo que quieres lograr.',
+      'La constancia vale más que la intensidad: un poco cada día suma mucho.',
+      'No necesitas tener todo resuelto; solo necesitas empezar.',
+      'Cada esfuerzo honesto te acerca a la persona en la que te estás convirtiendo.',
+      'Respira hondo, enfócate en lo que controlas y suelta lo que no.',
+      'Tu única competencia eres tú de ayer.',
+      'Los pequeños avances también son avances. Celébralos.',
+      'La disciplina es el puente entre tus metas y tus logros.',
+      'Un mal día no borra tu progreso. Mañana sigues.',
+      'Eres más capaz de lo que piensas cuando te das la oportunidad de intentarlo.',
+      'La energía que buscas a menudo aparece después de empezar, no antes.',
+      'Cuidarte no es egoísmo: es la base para poder dar lo mejor de ti.',
+      'Hazlo con calma, pero hazlo: el movimiento genera claridad.',
+      'Tu actitud de hoy dibuja el resultado de mañana.',
+      'No hay atajos mágicos, pero sí decisiones diarias que cambian todo.',
+      'Confía en el proceso incluso cuando el progreso sea invisible.',
+      'Un paso a la vez es la forma más segura de llegar lejos.',
+      'Elige la versión de ti que se siente orgullosa de haber intentado.',
+      'La motivación fluctúa; el compromiso es lo que te mantiene en marcha.',
+      'Hoy puedes elegir la acción en lugar de la excusa. Eso ya es victoria.',
+      'Lo que entrenas crece: entrena tu enfoque, tu paciencia y tu esfuerzo.'
+    ];
+
+    let indiceAnterior = -1;
+
+    function mostrarFrase() {
+      let idx;
+      if (frases.length <= 1) {
+        idx = 0;
+      } else {
+        do {
+          idx = Math.floor(Math.random() * frases.length);
+        } while (idx === indiceAnterior);
+      }
+      indiceAnterior = idx;
+
+      const card = document.getElementById('fraseCard');
+      card.classList.remove('animando');
+      void card.offsetWidth;
+      card.classList.add('animando');
+      document.getElementById('fraseTexto').textContent = frases[idx];
+      document.getElementById('fraseTag').textContent = '';
+    }
+
+    function nuevaFrase() {
+      mostrarFrase();
+    }
+
+    mostrarFrase();
+
+    function cerrarSesion() { sessionStorage.clear(); window.location.href = '../../index.html'; }
+  </script>
+</body>
+</html>

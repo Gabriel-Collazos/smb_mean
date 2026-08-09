@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SMB — Recordatorios</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../assets/css/global.css">
+  <style>
+    .page-header { margin-bottom: 24px; }
+    .page-header h1 { font-size: 26px; font-weight: 700; color: var(--txt-white); }
+    .page-header p  { font-size: 14px; color: rgba(255,255,255,0.4); margin-top: 4px; }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    /* Formulario */
+    .form-card {
+      background: var(--bg-card);
+      border-radius: var(--radius-md);
+      padding: 24px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .form-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--txt-primary);
+      margin-bottom: 20px;
+    }
+
+    .form-group { margin-bottom: 16px; }
+
+    .form-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: var(--txt-secondary);
+      margin-bottom: 7px;
+    }
+
+    .form-input {
+      width: 100%;
+      padding: 12px 16px;
+      border-radius: var(--radius-xl);
+      border: 1px solid rgba(0,0,0,0.1);
+      background: var(--bg-input);
+      font-size: 13px;
+      font-family: 'Poppins', sans-serif;
+      color: var(--txt-primary);
+      outline: none;
+      transition: var(--transition);
+    }
+
+    .form-input:focus { border-color: var(--border-red); }
+
+    .tipo-grupo { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    .tipo-btn {
+      padding: 7px 14px;
+      border-radius: var(--radius-xl);
+      border: 1px solid rgba(0,0,0,0.1);
+      background: var(--bg-input);
+      color: var(--txt-secondary);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: var(--transition);
+      font-family: 'Poppins', sans-serif;
+    }
+
+    .tipo-btn:hover { border-color: var(--border-red); }
+    .tipo-btn.active { background: var(--rojo); border-color: var(--rojo); color: white; }
+
+    .btn-agregar {
+      width: 100%;
+      padding: 13px;
+      background: var(--rojo);
+      color: white;
+      border: none;
+      border-radius: var(--radius-xl);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: var(--transition);
+      font-family: 'Poppins', sans-serif;
+      margin-top: 8px;
+    }
+
+    .btn-agregar:hover { background: var(--rojo-hover); transform: translateY(-1px); }
+
+    /* Lista */
+    .lista-card {
+      background: var(--bg-card);
+      border-radius: var(--radius-md);
+      padding: 24px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .lista-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--txt-primary);
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .lista-count {
+      font-size: 12px;
+      color: var(--txt-secondary);
+      background: var(--bg-input);
+      padding: 2px 10px;
+      border-radius: 20px;
+    }
+
+    .rec-lista { display: flex; flex-direction: column; gap: 10px; }
+
+    .rec-item {
+      background: var(--bg-input);
+      border-radius: 12px;
+      padding: 13px 15px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      transition: var(--transition);
+      animation: fadeInUp 0.3s ease both;
+    }
+
+    .rec-item:hover { background: var(--bg-hover); }
+
+    .rec-tipo-icon {
+      width: 36px; height: 36px;
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+
+    .tipo-ejercicio { background: var(--rojo-suave); }
+    .tipo-lectura   { background: rgba(245,158,11,0.12); }
+    .tipo-meditacion{ background: rgba(30,100,200,0.1); }
+
+    .rec-info { flex: 1; }
+
+    .rec-texto { font-size: 13px; font-weight: 600; color: var(--txt-primary); }
+    .rec-meta  { font-size: 11px; color: var(--txt-secondary); margin-top: 2px; }
+
+    .rec-hora {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--rojo);
+      white-space: nowrap;
+    }
+
+    .btn-eliminar {
+      width: 26px; height: 26px;
+      background: transparent;
+      border: 1px solid rgba(0,0,0,0.1);
+      border-radius: 50%;
+      color: var(--txt-muted);
+      font-size: 13px;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: var(--transition);
+      flex-shrink: 0;
+    }
+
+    .btn-eliminar:hover { background: var(--rojo); border-color: var(--rojo); color: white; }
+
+    .lista-vacia {
+      text-align: center;
+      padding: 32px;
+      color: var(--txt-muted);
+      font-size: 13px;
+    }
+
+    .lista-vacia-icon { font-size: 36px; margin-bottom: 8px; }
+
+    /* Próximo */
+    .proximo-card {
+      background: var(--bg-card);
+      border-radius: var(--radius-md);
+      border-top: 3px solid var(--rojo);
+      padding: 18px 22px;
+      box-shadow: var(--shadow-card);
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .proximo-icon { font-size: 28px; }
+    .proximo-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.7px; color: var(--txt-secondary); font-weight: 600; }
+    .proximo-valor { font-size: 15px; font-weight: 700; color: var(--txt-primary); margin-top: 2px; }
+
+    @media (max-width: 700px) {
+      .main-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <nav class="navbar">
+    <div class="navbar__brand">
+      <div class="navbar__brand-icon">💪</div>
+      SM<span>B</span>
+    </div>
+    <ul class="navbar__links">
+      <li><a href="../dashboard.html">Dashboard</a></li>
+      <li><a href="../fisico/modulofisico.html">Módulo Físico</a></li>
+      <li><a href="modulomental.html" class="active">Módulo Mental</a></li>
+    </ul>
+    <div class="navbar__actions">
+      <div class="date-chip">📅 <span id="fechaHoy"></span></div>
+      <div class="navbar__user">
+        <div class="navbar__avatar" id="avatarInicial">U</div>
+        <span id="nombreNav">Usuario</span>
+      </div>
+      <button class="btn-logout" onclick="cerrarSesion()">Salir</button>
+    </div>
+  </nav>
+
+  <div class="page-wrapper">
+    <div class="page-content">
+
+      <div class="page-header anim-1">
+        <h1>⏰ Recordatorios</h1>
+        <p>Crea recordatorios para mantener tus hábitos diarios.</p>
+      </div>
+
+      <div class="proximo-card anim-2" id="proximoCard" style="display:none">
+        <div class="proximo-icon">⚡</div>
+        <div>
+          <div class="proximo-label">Próximo recordatorio</div>
+          <div class="proximo-valor" id="proximoValor">—</div>
+        </div>
+      </div>
+
+      <div class="main-grid">
+
+        <!-- Formulario -->
+        <div class="form-card anim-3">
+          <div class="form-title">➕ Nuevo recordatorio</div>
+
+          <div class="form-group">
+            <label class="form-label">Descripción</label>
+            <input type="text" class="form-input" id="inputTexto" placeholder="Ej: Sesión de yoga">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Hora</label>
+            <input type="time" class="form-input" id="inputHora">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Tipo</label>
+            <div class="tipo-grupo" id="tipoGrupo">
+              <button class="tipo-btn active" onclick="selTipo(this, 'ejercicio')">🏋️ Ejercicio</button>
+              <button class="tipo-btn" onclick="selTipo(this, 'lectura')">📖 Lectura</button>
+              <button class="tipo-btn" onclick="selTipo(this, 'meditacion')">🧘 Meditación</button>
+            </div>
+          </div>
+
+          <button class="btn-agregar" onclick="agregarRecordatorio()">✅ Agregar recordatorio</button>
+        </div>
+
+        <!-- Lista -->
+        <div class="lista-card anim-3">
+          <div class="lista-title">
+            Mis recordatorios
+            <span class="lista-count" id="listaCount">0</span>
+          </div>
+          <div class="rec-lista" id="recLista"></div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <script src="../../assets/js/global.js"></script>
+  <script>
+    checkSesion();
+
+    const nombre = sessionStorage.getItem('usuario') || 'Atleta';
+    document.getElementById('nombreNav').textContent = nombre;
+    document.getElementById('avatarInicial').textContent = nombre.charAt(0).toUpperCase();
+    document.getElementById('fechaHoy').textContent =
+      new Date().toLocaleDateString('es-CO', { weekday:'short', day:'numeric', month:'short' });
+
+    const KEY = 'smb_recordatorios';
+    let tipoActual = 'ejercicio';
+
+    const tipoInfo = {
+      ejercicio:  { icon: '🏋️', clase: 'tipo-ejercicio' },
+      lectura:    { icon: '📖', clase: 'tipo-lectura' },
+      meditacion: { icon: '🧘', clase: 'tipo-meditacion' }
+    };
+
+    const tipoLabel = { ejercicio:'Ejercicio', lectura:'Lectura', meditacion:'Meditación' };
+
+    let recordatorios = JSON.parse(localStorage.getItem(KEY) || '[]');
+
+    // Precarga si está vacío
+    if (recordatorios.length === 0) {
+      recordatorios = [
+        { id: 1, texto: 'Entrenamiento matutino', hora: '07:00', tipo: 'ejercicio' },
+        { id: 2, texto: 'Lectura nocturna',        hora: '21:00', tipo: 'lectura' },
+        { id: 3, texto: 'Meditación de 5 minutos', hora: '12:00', tipo: 'meditacion' }
+      ];
+      localStorage.setItem(KEY, JSON.stringify(recordatorios));
+    }
+
+    function selTipo(btn, tipo) {
+      document.querySelectorAll('.tipo-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      tipoActual = tipo;
+    }
+
+    function agregarRecordatorio() {
+      const texto = document.getElementById('inputTexto').value.trim();
+      const hora  = document.getElementById('inputHora').value;
+      if (!texto || !hora) { alert('Por favor completa todos los campos.'); return; }
+
+      const nuevo = { id: Date.now(), texto, hora, tipo: tipoActual };
+      recordatorios.push(nuevo);
+      recordatorios.sort((a,b) => a.hora.localeCompare(b.hora));
+      localStorage.setItem(KEY, JSON.stringify(recordatorios));
+
+      document.getElementById('inputTexto').value = '';
+      document.getElementById('inputHora').value  = '';
+      renderLista();
+    }
+
+    function eliminar(id) {
+      recordatorios = recordatorios.filter(r => r.id !== id);
+      localStorage.setItem(KEY, JSON.stringify(recordatorios));
+      renderLista();
+    }
+
+    function renderLista() {
+      const lista = document.getElementById('recLista');
+      document.getElementById('listaCount').textContent = recordatorios.length;
+
+      if (recordatorios.length === 0) {
+        lista.innerHTML = `<div class="lista-vacia"><div class="lista-vacia-icon">⏰</div>No tienes recordatorios aún.<br>¡Crea el primero!</div>`;
+        document.getElementById('proximoCard').style.display = 'none';
+        return;
+      }
+
+      lista.innerHTML = recordatorios.map(r => `
+        <div class="rec-item">
+          <div class="rec-tipo-icon ${tipoInfo[r.tipo].clase}">${tipoInfo[r.tipo].icon}</div>
+          <div class="rec-info">
+            <div class="rec-texto">${r.texto}</div>
+            <div class="rec-meta">${tipoLabel[r.tipo]}</div>
+          </div>
+          <div class="rec-hora">${r.hora}</div>
+          <button class="btn-eliminar" onclick="eliminar(${r.id})">✕</button>
+        </div>
+      `).join('');
+
+      const ahora = new Date();
+      const horaActual = ahora.getHours().toString().padStart(2,'0') + ':' + ahora.getMinutes().toString().padStart(2,'0');
+      const proximo = recordatorios.find(r => r.hora >= horaActual) || recordatorios[0];
+      document.getElementById('proximoValor').textContent = proximo.hora + ' — ' + proximo.texto;
+      document.getElementById('proximoCard').style.display = 'flex';
+    }
+
+    renderLista();
+
+    function cerrarSesion() { sessionStorage.clear(); window.location.href = '../../index.html'; }
+  </script>
+</body>
+</html>

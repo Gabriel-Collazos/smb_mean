@@ -1,0 +1,520 @@
+/* ==========================================================================
+   CONFIGURACIÓN GLOBAL Y FUENTES
+   ========================================================================== */
+
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght=300;400;500;600;700;800&display=swap');
+
+/* ==========================================================================
+   VARIABLES DE SISTEMA DE DISEÑO (DISEÑO DE COMPARTIDO)
+   ========================================================================== */
+:root {
+  /* Paleta de colores */
+  --rojo:          #c40000;
+  --rojo-hover:    #a10505;
+  --rojo-suave:    rgba(196, 0, 0, 0.12);
+  --rojo-glow:     rgba(196, 0, 0, 0.3);
+
+  /* Fondos */
+  --bg-card:       #d8d4d4;
+  --bg-card2:      #cac6c6;
+  --bg-input:      #eeeeee;
+  --bg-hover:      #cfcbcb;
+
+  /* Bordes */
+  --border:        rgba(0, 0, 0, 0.08);
+  --border-red:    rgba(196, 0, 0, 0.35);
+
+  /* Texto */
+  --txt-primary:   #1a1a1a;
+  --txt-secondary: #555555;
+  --txt-muted:     #999999;
+  --txt-white:     #f0f0f0;
+
+  /* Bordes redondeados y sombras */
+  --radius-md:     18px;
+  --radius-xl:     25px;
+  --shadow-card:   0 20px 60px rgba(0, 0, 0, 0.5);
+  
+  /* Transiciones */
+  --transition:    0.3s ease;
+}
+
+/* ==========================================================================
+   RESETS Y ESTILOS BASE (HTML, BODY, ELEMENTOS)
+   ========================================================================== */
+
+/* Reset de márgenes, rellenos y modelo de caja para todos los elementos */
+*, 
+*::before, 
+*::after {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+/* Desplazamiento suave al navegar por anclas en la página */
+html {
+  scroll-behavior: smooth;
+}
+
+/* Estilo general del cuerpo de la aplicación: fuente, alto y fondo degradado */
+body {
+  font-family: 'Poppins', sans-serif;
+  min-height: 100vh;
+  background: linear-gradient(180deg, #000000, #301d1d, #300202);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Estilos base para enlaces (sin subrayado), botones (cursor) e imágenes (responsive) */
+a {
+  text-decoration: none;
+  color: inherit;
+}
+
+button {
+  font-family: 'Poppins', sans-serif;
+  cursor: pointer;
+}
+
+img {
+  max-width: 100%;
+  display: block;
+}
+
+/* ==========================================================================
+   COMPONENTES ESTRUCTURALES (NAVBAR & WRAPPERS)
+   ========================================================================== */
+
+/* Barra de navegación superior fija con fondo semitransparente oscuro y bordes redondeados */
+.navbar {
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(1120px, calc(100% - 24px));
+  max-width: 1120px;
+  height: 58px;
+  background: rgba(0, 0, 0, 0.78);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 18px;
+  z-index: 1000;
+  animation: slideDown 0.4s ease both;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.2);
+}
+
+/* Grupo izquierdo de la navbar con el nombre/logo de la aplicación en texto blanco */
+.navbar__brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--txt-white);
+  letter-spacing: 0.5px;
+}
+
+/* Porción del nombre de la marca resaltada en color rojo */
+.navbar__brand span {
+  color: var(--rojo);
+}
+
+/* Cuadrado redondeado rojo con icono/emoji que acompaña al nombre de la marca */
+.navbar__brand-icon {
+  width: 32px;
+  height: 32px;
+  background: var(--rojo);
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+}
+
+/* Lista de enlaces de navegación en el centro de la barra superior */
+.navbar__links {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  list-style: none;
+}
+
+/* Enlace individual dentro de la barra de navegación, con color semitransparente */
+.navbar__links a {
+  padding: 6px 12px;
+  border-radius: var(--radius-xl);
+  font-size: 13px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.55);
+  transition: var(--transition);
+}
+
+/* Enlace de navegación con fondo claro al pasar el cursor */
+.navbar__links a:hover {
+  color: var(--txt-white);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+/* Enlace activo de la navbar con fondo rojo suave y borde rojo */
+.navbar__links a.active {
+  color: var(--txt-white);
+  background: var(--rojo-suave);
+  border: 1px solid var(--border-red);
+}
+
+/* Contenedor del lado derecho de la navbar con el avatar y el botón de cerrar sesión */
+.navbar__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Píldora del usuario logueado con avatar circular y nombre, visible a la derecha de la navbar */
+.navbar__user {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px 4px 4px;
+  background: rgba(216, 212, 212, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: var(--radius-xl);
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--txt-white);
+  transition: var(--transition);
+}
+
+/* Borde rojo al pasar el cursor sobre la píldora del usuario */
+.navbar__user:hover {
+  border-color: var(--border-red);
+}
+
+/* Círculo rojo con la inicial del nombre del usuario a modo de avatar */
+.navbar__avatar {
+  width: 28px;
+  height: 28px;
+  background: var(--rojo);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: white;
+}
+
+/* Etiqueta pequeña en forma de píldora para mostrar fechas o estados (ej. fecha actual) */
+.date-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 12px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 20px;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+/* Botón de cierre de sesión con borde sutil en la esquina superior derecha */
+.btn-logout {
+  padding: 7px 16px;
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: var(--radius-xl);
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 13px;
+  transition: var(--transition);
+}
+
+/* Botón de logout resaltado con borde y texto rojo al pasar el cursor */
+.btn-logout:hover {
+  border-color: var(--rojo);
+  color: var(--rojo);
+}
+
+/* Contenedor principal de cada página interna con espacio superior para que la navbar fija no tape el contenido */
+.page-wrapper {
+  padding-top: 78px;
+  min-height: 100vh;
+}
+
+/* Área de contenido centrado con ancho máximo para las páginas internas */
+.page-content {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 28px 24px 32px;
+}
+
+/* ==========================================================================
+   COMPONENTES REUTILIZABLES (CARDS, BUTTONS & BADGES)
+   ========================================================================== */
+
+/* Tarjeta reutilizable con fondo gris claro, bordes redondeados y sombra, usada en todo el panel */
+.card {
+  background: var(--bg-card);
+  border-radius: var(--radius-md);
+  padding: 22px;
+  box-shadow: var(--shadow-card);
+  transition: var(--transition);
+  position: relative;
+  overflow: hidden;
+}
+
+/* Línea decorativa roja de 3px que aparece en la parte superior de la tarjeta al hacer hover */
+.card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--rojo);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.35s ease;
+}
+
+/* Línea superior roja visible al pasar el cursor, anima de izquierda a derecha */
+.card:hover::before {
+  transform: scaleX(1);
+}
+
+/* Tarjeta elevada con sombra más profunda al hacer hover */
+.card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.6);
+}
+
+/* Etiqueta en mayúsculas y letra pequeña que actúa como título/categoría dentro de una tarjeta */
+.card__title {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--txt-secondary);
+  margin-bottom: 10px;
+}
+
+/* Valor numérico grande y destacado dentro de una tarjeta (ej. racha, logros, metas) */
+.card__value {
+  font-size: 30px;
+  font-weight: 700;
+  color: var(--txt-primary);
+  line-height: 1;
+}
+
+/* Texto pequeño secundario debajo del valor principal de una tarjeta */
+.card__sub {
+  font-size: 12px;
+  color: var(--txt-secondary);
+  margin-top: 5px;
+}
+
+/* Estilo base para todos los botones de la interfaz con padding y tipografía definidos */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 28px;
+  border-radius: var(--radius-xl);
+  font-size: 14px;
+  font-weight: 500;
+  border: none;
+  transition: var(--transition);
+}
+
+/* Variante principal del botón con fondo rojo sólido y texto blanco */
+.btn--primary {
+  background: var(--rojo);
+  color: white;
+}
+
+/* Efecto hover del botón primario con rojo más oscuro y ligero desplazamiento hacia arriba */
+.btn--primary:hover {
+  background: var(--rojo-hover);
+  transform: translateY(-1px);
+}
+
+/* Variante secundaria del botón con fondo gris claro y texto oscuro */
+.btn--secondary {
+  background: var(--bg-input);
+  color: var(--txt-primary);
+}
+
+/* Efecto hover del botón secundario que oscurece ligeramente el fondo */
+.btn--secondary:hover {
+  background: var(--bg-hover);
+}
+
+/* Variante fantasma del botón transparente con borde y texto rojo, sin relleno */
+.btn--ghost {
+  background: transparent;
+  color: var(--rojo);
+  border: 1px solid var(--border-red);
+}
+
+/* Efecto hover del botón fantasma que agrega un fondo rojo muy suave */
+.btn--ghost:hover {
+  background: var(--rojo-suave);
+}
+
+/* Etiqueta pequeña tipo "badge" reutilizable para mostrar estados, categorías o conteos */
+.badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+/* Badge de color rojo suave con borde, para estados de alerta o categorías destacadas */
+.badge--red {
+  background: var(--rojo-suave);
+  color: var(--rojo);
+  border: 1px solid var(--border-red);
+}
+
+/* Badge neutro gris para estados inactivos o categorías sin prioridad */
+.badge--grey {
+  background: rgba(0, 0, 0, 0.08);
+  color: var(--txt-secondary);
+}
+
+/* Badge verde para estados positivos, completados o logros */
+.badge--green {
+  background: rgba(0, 160, 80, 0.1);
+  color: #007a3d;
+  border: 1px solid rgba(0, 160, 80, 0.25);
+}
+
+/* ==========================================================================
+   ANIMACIONES (KEYFRAMES)
+   ========================================================================== */
+
+/* Animación de entrada desde abajo con desvanecimiento gradual */
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Animación de entrada de la navbar desde arriba */
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Animación de pulso rojo utilizada para resaltar elementos interactivos */
+@keyframes pulsRed {
+  0%, 100% {
+    box-shadow: 0 0 0 0 var(--rojo-glow);
+  }
+  50% {
+    box-shadow: 0 0 0 8px transparent;
+  }
+}
+
+/* ==========================================================================
+   CLASES UTILITARIAS (ANIMATION & LAYOUT HELPERS)
+   ========================================================================== */
+
+/* Clases utilitarias para animar elementos con entrada escalonada (1er a 6to elemento) */
+.anim-1 { animation: fadeInUp 0.45s 0.00s ease both; }
+.anim-2 { animation: fadeInUp 0.45s 0.08s ease both; }
+.anim-3 { animation: fadeInUp 0.45s 0.16s ease both; }
+.anim-4 { animation: fadeInUp 0.45s 0.24s ease both; }
+.anim-5 { animation: fadeInUp 0.45s 0.32s ease both; }
+.anim-6 { animation: fadeInUp 0.45s 0.40s ease both; }
+
+/* Clase utilitaria que aplica la animación de pulso rojo a cualquier elemento */
+.pulse-red {
+  animation: pulsRed 2s infinite;
+}
+
+/* Clase utilitaria para aplicar display flex a cualquier contenedor */
+.flex {
+  display: flex;
+}
+
+/* Clase utilitaria para centrar contenido horizontal y verticalmente con flex */
+.flex-center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Clase utilitaria para distribuir elementos en los extremos del contenedor con flex */
+.flex-between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* Clases utilitarias de espaciado entre elementos (gap) para uso rápido en cualquier flex/grid */
+.gap-8  { gap: 8px; }
+.gap-12 { gap: 12px; }
+.gap-16 { gap: 16px; }
+.gap-24 { gap: 24px; }
+
+/* Clase utilitaria para aplicar color rojo al texto de cualquier elemento */
+.txt-red {
+  color: var(--rojo);
+}
+
+/* Clase utilitaria para aplicar color de texto secundario/gris a cualquier elemento */
+.txt-muted {
+  color: var(--txt-secondary);
+}
+
+/* Clases utilitarias de margen superior e inferior para espaciado rápido entre elementos */
+.mt-8   { margin-top: 8px; }
+.mt-16  { margin-top: 16px; }
+.mt-24  { margin-top: 24px; }
+.mb-16  { margin-bottom: 16px; }
+.mb-24  { margin-bottom: 24px; }
+
+/* ==========================================================================
+   DISEÑO RESPONSIVO (MEDIA QUERIES)
+   ========================================================================== */
+
+@media (max-width: 768px) {
+  /* Navbar más compacta (menor altura y padding reducido) en pantallas móviles */
+  .navbar {
+    height: 54px;
+    padding: 0 12px;
+  }
+
+  /* Ocultar los enlaces de navegación en pantallas móviles */
+  .navbar__links {
+    display: none;
+  }
+
+  /* Reducción de padding del contenido principal en pantallas móviles */
+  .page-content {
+    padding: 20px 16px;
+  }
+
+  /* Reducción del espacio superior del contenedor de página en móviles */
+  .page-wrapper {
+    padding-top: 72px;
+  }
+}

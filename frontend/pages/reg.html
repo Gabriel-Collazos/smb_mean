@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SMB</title> 
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=block" rel="stylesheet">
+    <link rel="stylesheet" href="../assets/css/regstle.css">
+</head>
+
+<body>
+
+<!-- Contenedor del flujo de registro. -->
+<section class="wrapper">
+    <form class="card">
+
+        <!-- Panel informativo del lado izquierdo. -->
+        <div class="panel-left">
+            <div class="panel-left-content">
+                <h1>Es hora de registrarse</h1>
+                <p>Crea tu cuenta para acceder a rutinas, seguimiento y recursos pensados para cuidar tu bienestar.</p>
+                <a href="../index.html" class="btn-outline">Iniciar sesión</a>
+            </div>
+        </div>
+
+        <!-- Panel derecho con el formulario por pasos -->
+        <div class="panel-right">
+            <div class="progress">
+                <div class="step active" id="s1">1</div>
+                <div class="line" id="l1"></div>
+                <div class="step" id="s2">2</div>
+                <div class="line" id="l2"></div>
+                <div class="step" id="s3">3</div>
+            </div>
+
+            <!-- Paso 1: datos básicos del usuario -->
+            <div class="paso" id="paso1">
+                <h1>Crea tu cuenta</h1>
+                <div class="input_group">
+                    <input type="text" id="inputUsuario" placeholder="Nombre de usuario">
+                    <p class="msg-error" id="errUsuario"></p>
+                </div>
+                <div class="input_group">
+                    <input type="text" id="inputCorreo" placeholder="Correo electrónico">
+                    <p class="msg-error" id="errCorreo"></p>
+                </div>
+                <button type="button" class="btn" onclick="siguiente(2)">Siguiente</button>
+            </div>
+
+            <!-- Paso 2: datos personales -->
+            <div class="paso oculto" id="paso2">
+                <h1>Datos personales</h1>
+                <div class="input_group">
+                    <input type="text" id="inputNombre" placeholder="Nombres y apellidos">
+                    <p class="msg-error" id="errNombre"></p>
+                </div>
+
+                <div class="input_group">
+                    <input type="date" id="inputFecha">
+                    <p class="msg-error" id="errFecha"></p>
+                </div>
+                <div class="btn-group">
+                    <button type="button" class="btn btn-back" onclick="siguiente(1)">Atrás</button>
+                    <button type="button" class="btn" onclick="siguiente(3)">Siguiente</button>
+                </div>
+            </div>
+
+            <!-- Paso 3: contraseña y seguridad -->
+            <div class="paso oculto" id="paso3">
+                <h1>Seguridad</h1>
+                <div class="input_group">
+                    <div class="input_eye">
+                        <input type="password" id="pass1" placeholder="Contraseña">
+                        <span onclick="verPass('pass1', this)">👁️</span>
+                    </div>
+                    <p class="msg-error" id="errPass1"></p>
+                </div>
+                <div class="input_group">
+                    <div class="input_eye">
+                        <input type="password" id="pass2" placeholder="Confirmar contraseña">
+                        <span onclick="verPass('pass2', this)">👁️</span>
+                    </div>
+                    <p class="msg-error" id="errPass2"></p>
+                </div>
+                <div class="btn-group">
+                    <button type="button" class="btn btn-back" onclick="siguiente(2)">Atrás</button>
+                    <button type="button" class="btn" onclick="registrarse()">Registrarse</button>
+                </div>
+            </div>
+
+        </div>
+
+    </form>
+</section>
+
+<script src="../assets/js/reg.js"></script>
+
+</body>
+</html>
