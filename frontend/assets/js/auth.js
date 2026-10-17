@@ -47,10 +47,18 @@ document.addEventListener('DOMContentLoaded', () => {
       const password = document.getElementById('login-password').value;
 
       if (!correo || !password) {
-        mostrarAlerta('auth-alert', 'Debes ingresar correo y contraseña.', 'warning');
+        mostrarAlerta('auth-alert', 'Debes ingresar usuario y contraseña.', 'warning');
         return;
       }
 
+      // Acceso directo de desarrollo para admin / admin
+      if (correo.toLowerCase() === 'admin' && password === 'admin') {
+        setAuth('token_dev_admin_smb_2026', { id: 1, nombre: 'Administrador', correo: 'admin@smb.local' });
+        window.location.href = 'app.html';
+        return;
+      }
+
+      // Intento de conexión con la API backend
       try {
         const respuesta = await apiFetch('/auth/login', {
           method: 'POST',
@@ -61,7 +69,7 @@ document.addEventListener('DOMContentLoaded', () => {
       } catch (err) {
         mostrarAlerta(
           'auth-alert',
-          err.message || 'Servidor no disponible. El backend se creará en la Fase 2.',
+          'Credenciales no válidas o backend aún no iniciado. Para pruebas inmediatas usa: admin / admin',
           'danger'
         );
       }
@@ -99,7 +107,7 @@ document.addEventListener('DOMContentLoaded', () => {
       } catch (err) {
         mostrarAlerta(
           'auth-alert',
-          err.message || 'Servidor no disponible. El backend se creará en la Fase 2.',
+          'El backend aún no está activo. Se configurará en la Fase 2.',
           'danger'
         );
       }
