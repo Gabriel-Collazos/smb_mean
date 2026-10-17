@@ -219,7 +219,7 @@ function renderizarRutinas() {
     } else {
       rutina.ejercicios.forEach(ej => {
         const li = document.createElement('li');
-        li.className = 'py-1 border-top border-dark d-flex justify-content-between';
+        li.className = 'py-1 border-top border-secondary-subtle d-flex justify-content-between';
         
         const spanNombre = document.createElement('span');
         spanNombre.textContent = `${ej.nombre} (${ej.series}x${ej.repeticiones})`;
@@ -381,7 +381,7 @@ function renderizarLecturas() {
     const top = document.createElement('div');
 
     const cat = document.createElement('span');
-    cat.className = 'badge bg-dark border border-secondary text-muted-custom mb-2';
+    cat.className = 'badge bg-light text-secondary border border-secondary-subtle mb-2';
     cat.textContent = libro.categoria;
 
     const h3 = document.createElement('h2');
@@ -402,7 +402,7 @@ function renderizarLecturas() {
     top.appendChild(desc);
 
     const bottom = document.createElement('div');
-    bottom.className = 'border-top border-dark pt-2 d-flex justify-content-between align-items-center';
+    bottom.className = 'border-top border-secondary-subtle pt-2 d-flex justify-content-between align-items-center';
 
     const spanEstado = document.createElement('span');
     spanEstado.className = `badge badge-smb-${libro.estado}`;

@@ -1,26 +1,27 @@
 /* ==========================================================================
    SMB - Estilos Globales
-   Tema oscuro neutro, colores solidos, sin degradados ni sombras decorativas.
+   Tema claro neutro, colores sólidos, sin degradados ni sombras decorativas.
    ========================================================================== */
 
 :root {
-  /* Paleta neutral y acento solido */
-  --color-bg: #181818;
-  --color-card: #242424;
-  --color-card-border: #333333;
-  --color-input-bg: #1e1e1e;
-  --color-input-border: #3e3e3e;
+  /* Paleta neutral clara y acento sólido */
+  --color-bg: #f4f5f7;
+  --color-card: #ffffff;
+  --color-card-border: #dee2e6;
+  --color-input-bg: #ffffff;
+  --color-input-border: #ced4da;
 
-  --color-texto: #f8f9fa;
-  --color-texto-secundario: #a0a0a0;
+  --color-texto: #212529;
+  --color-texto-secundario: #6c757d;
 
   --color-primario: #c40000;
   --color-primario-hover: #a10000;
-  --color-secundario: #3a3a3a;
-  --color-secundario-hover: #4a4a4a;
+  --color-secundario: #e9ecef;
+  --color-secundario-hover: #dde0e3;
+  --color-secundario-texto: #212529;
 }
 
-/* Configuracion base */
+/* Configuración base */
 body {
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   background-color: var(--color-bg);
@@ -36,7 +37,7 @@ body {
   border-radius: 4px;
 }
 
-/* Boton primario solido */
+/* Botón primario sólido */
 .btn-smb-primary {
   background-color: var(--color-primario);
   border: 1px solid var(--color-primario);
@@ -51,19 +52,19 @@ body {
   color: #ffffff;
 }
 
-/* Boton secundario solido */
+/* Botón secundario sólido */
 .btn-smb-secondary {
   background-color: var(--color-secundario);
-  border: 1px solid var(--color-card-border);
-  color: var(--color-texto);
+  border: 1px solid var(--color-input-border);
+  color: var(--color-secundario-texto);
   border-radius: 4px;
 }
 
 .btn-smb-secondary:hover,
 .btn-smb-secondary:focus {
   background-color: var(--color-secundario-hover);
-  border-color: var(--color-card-border);
-  color: #ffffff;
+  border-color: var(--color-input-border);
+  color: var(--color-secundario-texto);
 }
 
 /* Campos de formulario */
@@ -85,7 +86,7 @@ body {
 }
 
 .form-control-smb::placeholder {
-  color: var(--color-texto-secundario);
+  color: #adb5bd;
 }
 
 /* Tablas */
@@ -94,7 +95,13 @@ body {
   border-color: var(--color-card-border);
 }
 
-.table-smb th,
+.table-smb th {
+  background-color: #f8f9fa;
+  border-color: var(--color-card-border);
+  color: #495057;
+  font-weight: 600;
+}
+
 .table-smb td {
   background-color: var(--color-card);
   border-color: var(--color-card-border);
