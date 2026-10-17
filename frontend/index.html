@@ -1,80 +1,90 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SMB</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="assets/css/loginstle.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SMB - Acceso</title>
+  <!-- Bootstrap 5.3.3 CSS -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+  <!-- Estilos propios (sin !important, tema oscuro neutro) -->
+  <link rel="stylesheet" href="assets/css/global.css">
+  <link rel="stylesheet" href="assets/css/auth.css">
 </head>
-
 <body>
 
-<!-- Sección principal de acceso al sistema. -->
-<section class="container">
-    <!-- Tarjeta que organiza el formulario y el panel informativo. -->
-    <div class="split-card">
+  <main class="auth-wrapper">
+    <div class="auth-card">
+      <header class="text-center mb-4">
+        <h1 class="h4 fw-bold text-uppercase mb-1" style="color: var(--color-primario);">SMB</h1>
+        <p class="text-muted-custom small mb-0">Salud Mental y Bienestar</p>
+      </header>
 
-        <!-- Panel izquierdo: formulario de inicio de sesión. -->
-        <div class="panel-left">
-            <form class="login-form" onsubmit="return false;">
+      <!-- Alternancia entre Login y Registro -->
+      <ul class="nav nav-tabs auth-nav mb-4" id="authTabs" role="tablist">
+        <li class="nav-item flex-fill text-center" role="presentation">
+          <button class="nav-link w-100 active" id="tab-login" data-bs-toggle="tab" data-bs-target="#panel-login" type="button" role="tab" aria-controls="panel-login" aria-selected="true">Iniciar Sesión</button>
+        </li>
+        <li class="nav-item flex-fill text-center" role="presentation">
+          <button class="nav-link w-100" id="tab-registro" data-bs-toggle="tab" data-bs-target="#panel-registro" type="button" role="tab" aria-controls="panel-registro" aria-selected="false">Registrarse</button>
+        </li>
+      </ul>
 
-                <!-- Texto principal del formulario de acceso -->
-                <h2 class="login-title">Inicia sesión aquí</h2>
+      <!-- Contenedor de Alertas -->
+      <div id="auth-alert" aria-live="polite"></div>
 
-                <!-- Campo para ingresar el correo o usuario -->
-                <div class="input_group">
-                    <input type="text" id="usuario" placeholder="Correo electrónico">
-                    <p class="msg-error" id="errUsuario"></p>
-                </div>
-
-                <!-- Campo para ingresar la contraseña -->
-                <div class="input_group">
-                    <div class="password-wrap">
-                        <input type="password" id="password" placeholder="Contraseña">
-                        <button type="button" class="show-password-option" id="showPassword" aria-pressed="false" aria-label="Ver contraseña">
-                            <span class="show-password-icon" id="showPasswordIcon" aria-hidden="true">👁️</span>
-                        </button>
-                    </div>
-                    <p class="msg-error" id="errPassword"></p>
-                </div>
-
-                <!-- Opción para recordar la sesión -->
-                <div class="login-options">
-                    <label class="remember-option">
-                        <input type="checkbox" id="rememberMe" class="remember-checkbox">
-                        <span>Recordarme</span>
-                    </label>
-                </div>
-
-                <!-- Botón para entrar al sistema -->
-                <button type="button" class="btn" onclick="acceder()">Acceder</button>
-                <a href="#" class="forgot-link forgot-link-bottom" id="forgotPassword">¿Olvidaste tu contraseña?</a>
-                <p id="msg-exito"></p>
-
-            </form>
-        </div>
-
-        <!-- Panel lateral de bienvenida para nuevos usuarios -->
-        <div class="panel-right">
-            <div class="panel-right-overlay"></div>
-            <div class="panel-right-content">
-                <!-- Texto principal de bienvenida -->
-                <h1>Bienvenido de nuevo</h1>
-                <p class="panel-desc">
-                    Pequeños pasos, grandes cambios. Todo lo que necesitas para crecer está en un solo lugar.
-                </p>
-                <p class="panel-register-text">¿Aún no tienes cuenta?</p>
-                <a href="pages/reg.html" class="btn-outline">Regístrate ahora</a>
+      <div class="tab-content" id="authTabsContent">
+        <!-- Formulario: Login -->
+        <section class="tab-pane fade show active" id="panel-login" role="tabpanel" aria-labelledby="tab-login">
+          <form id="form-login" novalidate>
+            <div class="mb-3">
+              <label for="login-correo" class="form-label small">Correo electrónico</label>
+              <input type="email" class="form-control form-control-smb" id="login-correo" placeholder="ejemplo@correo.com" required>
             </div>
-        </div>
 
+            <div class="mb-4">
+              <label for="login-password" class="form-label small">Contraseña</label>
+              <div class="input-group">
+                <input type="password" class="form-control form-control-smb" id="login-password" placeholder="Ingresa tu contraseña" required>
+                <button class="btn btn-toggle-password" type="button" id="btn-toggle-login-pass">Mostrar</button>
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-smb-primary w-100 fw-semibold" id="btn-submit-login">Ingresar</button>
+          </form>
+        </section>
+
+        <!-- Formulario: Registro -->
+        <section class="tab-pane fade" id="panel-registro" role="tabpanel" aria-labelledby="tab-registro">
+          <form id="form-registro" novalidate>
+            <div class="mb-3">
+              <label for="reg-nombre" class="form-label small">Nombre completo</label>
+              <input type="text" class="form-control form-control-smb" id="reg-nombre" placeholder="Tu nombre" required minlength="2">
+            </div>
+
+            <div class="mb-3">
+              <label for="reg-correo" class="form-label small">Correo electrónico</label>
+              <input type="email" class="form-control form-control-smb" id="reg-correo" placeholder="ejemplo@correo.com" required>
+            </div>
+
+            <div class="mb-4">
+              <label for="reg-password" class="form-label small">Contraseña</label>
+              <div class="input-group">
+                <input type="password" class="form-control form-control-smb" id="reg-password" placeholder="Mínimo 6 caracteres" required minlength="6">
+                <button class="btn btn-toggle-password" type="button" id="btn-toggle-reg-pass">Mostrar</button>
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-smb-primary w-100 fw-semibold" id="btn-submit-reg">Crear cuenta</button>
+          </form>
+        </section>
+      </div>
     </div>
-</section>
+  </main>
 
-<script src="assets/js/log.js"></script>
-
+  <!-- Bootstrap 5.3.3 JS Bundle CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <!-- Scripts de la aplicacion -->
+  <script src="assets/js/global.js"></script>
+  <script src="assets/js/auth.js"></script>
 </body>
 </html>
