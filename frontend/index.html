@@ -6,7 +6,7 @@
     <title>SMB</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=block" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="assets/css/loginstle.css">
 </head>
 
@@ -26,7 +26,7 @@
 
                 <!-- Campo para ingresar el correo o usuario -->
                 <div class="input_group">
-                    <input type="text" id="usuario" placeholder="Correo electronico">
+                    <input type="text" id="usuario" placeholder="Correo electrónico">
                     <p class="msg-error" id="errUsuario"></p>
                 </div>
 
@@ -35,7 +35,7 @@
                     <div class="password-wrap">
                         <input type="password" id="password" placeholder="Contraseña">
                         <button type="button" class="show-password-option" id="showPassword" aria-pressed="false" aria-label="Ver contraseña">
-                            <img src="assets/img/showno.png" alt="" class="show-password-icon" id="showPasswordIcon">
+                            <span class="show-password-icon" id="showPasswordIcon" aria-hidden="true">👁️</span>
                         </button>
                     </div>
                     <p class="msg-error" id="errPassword"></p>
