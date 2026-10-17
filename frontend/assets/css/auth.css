@@ -1,1 +1,47 @@
+/* ==========================================================================
+   SMB - Estilos de Autenticación (index.html)
+   ========================================================================== */
 
+.auth-wrapper {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 420px;
+  background-color: var(--color-card);
+  border: 1px solid var(--color-card-border);
+  padding: 2rem;
+  border-radius: 4px;
+}
+
+.auth-nav .nav-link {
+  color: var(--color-texto-secundario);
+  border: none;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  padding: 0.5rem 1rem;
+}
+
+.auth-nav .nav-link.active {
+  color: var(--color-texto);
+  background: transparent;
+  border-bottom-color: var(--color-primario);
+}
+
+.btn-toggle-password {
+  background: transparent;
+  border: 1px solid var(--color-input-border);
+  color: var(--color-texto-secundario);
+  border-left: none;
+  font-size: 0.85rem;
+}
+
+.btn-toggle-password:hover {
+  background-color: var(--color-secundario);
+  color: var(--color-texto);
+}

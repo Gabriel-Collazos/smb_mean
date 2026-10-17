@@ -1,1 +1,50 @@
+/* ==========================================================================
+   SMB - Estilos de Aplicación (app.html)
+   ========================================================================== */
 
+.navbar-smb {
+  background-color: var(--color-card);
+  border-bottom: 1px solid var(--color-card-border);
+}
+
+.navbar-smb .navbar-brand {
+  color: var(--color-primario);
+  font-weight: 700;
+}
+
+.navbar-smb .nav-link {
+  color: var(--color-texto-secundario);
+}
+
+.navbar-smb .nav-link.active,
+.navbar-smb .nav-link:hover {
+  color: var(--color-texto);
+}
+
+/* Ocultamiento de secciones inactivas */
+.app-section {
+  display: none;
+}
+
+.app-section.active {
+  display: block;
+}
+
+/* Badges de estado de lectura con colores solidos */
+.badge-smb-pendiente {
+  background-color: var(--color-secundario);
+  color: var(--color-texto);
+  border-radius: 2px;
+}
+
+.badge-smb-leyendo {
+  background-color: #2b4c7e;
+  color: #ffffff;
+  border-radius: 2px;
+}
+
+.badge-smb-terminado {
+  background-color: #1e5e3a;
+  color: #ffffff;
+  border-radius: 2px;
+}
