@@ -1,0 +1,162 @@
+.auth-wrapper {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  background: radial-gradient(circle at 50% 30%, var(--color-card) 0%, var(--color-bg) 100%);
+  transition: background-color 0.25s ease;
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 440px;
+  background-color: var(--color-card);
+  border: 1px solid var(--color-card-border);
+  color: var(--color-texto);
+  padding: 2.25rem;
+  border-radius: 16px;
+  box-shadow: var(--shadow-card);
+  backdrop-filter: blur(16px);
+  transition: background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+:host-context([data-theme="light"]) .auth-card {
+  border-color: rgba(0, 0, 0, 0.1);
+  box-shadow: 0 10px 25px -4px rgba(0, 0, 0, 0.08);
+}
+
+.auth-card .form-label {
+  color: var(--color-texto);
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.auth-card .btn-toggle-password {
+  background-color: var(--color-secundario);
+  border: 1px solid var(--color-input-border);
+  border-left: none;
+  color: var(--color-texto-secundario);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 0.85rem;
+  cursor: pointer;
+  border-top-right-radius: var(--radius-sm);
+  border-bottom-right-radius: var(--radius-sm);
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.auth-card .btn-toggle-password:hover {
+  background-color: var(--color-secundario-hover);
+  color: var(--color-texto);
+}
+
+/* Enlace a la Landing en Header */
+.brand-link {
+  cursor: pointer;
+  transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.2s ease;
+}
+
+.brand-link:hover {
+  transform: translateY(-2px);
+  opacity: 0.9;
+}
+
+.brand-title {
+  color: var(--color-primario);
+  letter-spacing: 0.5px;
+}
+
+/* Botones principales contenidos y centrados */
+.btn-auth-action {
+  min-width: 180px;
+  width: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.65rem 1.5rem;
+  margin: 0 auto;
+  white-space: nowrap;
+}
+
+/* Fila equilibrada de botones en Paso 2 */
+.auth-buttons-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  width: 100%;
+}
+
+.btn-auth-step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0.65rem 1.15rem;
+  white-space: nowrap;
+  font-size: 0.9rem;
+  line-height: 1.25;
+  height: 42px;
+  flex: 1;
+  min-width: 0;
+}
+
+/* Indicador de pasos del registro */
+.step-indicator-wrapper {
+  display: flex;
+  justify-content: center;
+}
+
+.step-indicator-track {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: var(--color-secundario);
+  padding: 0.35rem 0.65rem;
+  border-radius: 9999px;
+  border: 1px solid var(--color-card-border);
+}
+
+.step-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-texto-secundario);
+  padding: 0.25rem 0.65rem;
+  border-radius: 9999px;
+  transition: all 0.2s ease;
+}
+
+.step-badge.active {
+  background-color: var(--color-primario);
+  color: #ffffff;
+}
+
+.step-divider {
+  width: 14px;
+  height: 1px;
+  background: var(--color-card-border);
+}
+
+/* Transición suave entre pasos */
+.step-fade-in {
+  animation: stepFadeIn 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes stepFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

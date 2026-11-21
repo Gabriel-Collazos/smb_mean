@@ -1,0 +1,885 @@
+<!-- Barra de navegación superior -->
+<header>
+  <nav class="navbar-smb">
+    <div class="container nav-container">
+      <a class="navbar-brand me-4" routerLink="/" title="Volver a la presentación">
+        <img src="/assets/img/logo.svg" alt="Logo SMB" class="brand-logo-img">
+        <span>SMB</span>
+      </a>
+      
+      <button class="nav-toggle-btn" type="button" (click)="toggleMobileNav()" aria-label="Alternar navegación">
+        <i data-lucide="menu"></i>
+      </button>
+
+      <div class="nav-menu" [class.show]="mobileNavOpen()">
+        <ul class="nav-links">
+          <li>
+            <button class="nav-link px-3" [class.active]="activeSection() === 'inicio'" (click)="setSection('inicio')">
+              <i data-lucide="layout-dashboard" class="icon-sm"></i>
+              <span>Inicio</span>
+            </button>
+          </li>
+          <li>
+            <button class="nav-link px-3" [class.active]="activeSection() === 'rutinas'" (click)="setSection('rutinas')">
+              <i data-lucide="dumbbell" class="icon-sm"></i>
+              <span>Rutinas</span>
+            </button>
+          </li>
+          <li>
+            <button class="nav-link px-3" [class.active]="activeSection() === 'progreso'" (click)="setSection('progreso')">
+              <i data-lucide="trending-up" class="icon-sm"></i>
+              <span>Progreso</span>
+            </button>
+          </li>
+          <li>
+            <button class="nav-link px-3" [class.active]="activeSection() === 'lecturas'" (click)="setSection('lecturas')">
+              <i data-lucide="book-open" class="icon-sm"></i>
+              <span>Lecturas</span>
+            </button>
+          </li>
+        </ul>
+
+        <div class="user-menu-wrap flex items-center gap-2">
+          <!-- Botón interactivo de perfil y configuración estilo Claude -->
+          <button class="btn btn-user-profile" type="button" (click)="abrirModalConfig()"
+            title="Configuración de cuenta y perfil">
+            <span class="user-avatar-badge">
+              <i data-lucide="user" class="icon-xs"></i>
+            </span>
+            <span class="fw-semibold user-name-label">{{ authService.currentUser()?.nombre || 'Usuario' }}</span>
+            <i data-lucide="settings" class="icon-xs text-muted-custom"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </nav>
+</header>
+
+<!-- Contenido principal -->
+<main class="container py-4">
+
+  <!-- SECCIÓN 1: INICIO / DASHBOARD -->
+  <section id="sec-inicio" class="app-section" [class.active]="activeSection() === 'inicio'">
+    <div class="mb-4">
+      <h1 class="h3 fw-bold mb-1 inline-flex items-center gap-2">
+        <i data-lucide="layout-dashboard" class="icon-primario"></i>
+        <span>Panel General</span>
+      </h1>
+      <p class="text-muted-custom">Resumen de actividad física y mental sincronizado con MongoDB.</p>
+    </div>
+
+    <!-- Tarjetas de métricas -->
+    <div class="grid grid-cols-3 mb-4">
+      <div class="stat-card h-100 flex flex-col justify-between">
+        <div>
+          <div class="flex justify-between items-start mb-2">
+            <span class="small text-muted-custom text-uppercase fw-semibold">Módulo Físico</span>
+            <div class="icon-badge badge-fisico">
+              <i data-lucide="dumbbell"></i>
+            </div>
+          </div>
+          <h2 class="h3 fw-bold my-1">{{ rutinas().length }}</h2>
+          <p class="small text-muted-custom mb-3">Rutinas registradas</p>
+        </div>
+        <button class="btn btn-sm btn-smb-secondary align-self-start" (click)="setSection('rutinas')">
+          <span>Ver rutinas</span>
+          <i data-lucide="arrow-right" class="icon-xs"></i>
+        </button>
+      </div>
+
+      <div class="stat-card h-100 flex flex-col justify-between">
+        <div>
+          <div class="flex justify-between items-start mb-2">
+            <span class="small text-muted-custom text-uppercase fw-semibold">Seguimiento Físico</span>
+            <div class="icon-badge badge-secundario">
+              <i data-lucide="flame" class="icon-primario"></i>
+            </div>
+          </div>
+          <h2 class="h3 fw-bold my-1">{{ sesiones().length }}</h2>
+          <p class="small text-muted-custom mb-3">Entrenamientos anotados</p>
+        </div>
+        <button class="btn btn-sm btn-smb-secondary align-self-start" (click)="setSection('progreso')">
+          <span>Ver historial</span>
+          <i data-lucide="arrow-right" class="icon-xs"></i>
+        </button>
+      </div>
+
+      <div class="stat-card h-100 flex flex-col justify-between">
+        <div>
+          <div class="flex justify-between items-start mb-2">
+            <span class="small text-muted-custom text-uppercase fw-semibold">Módulo Mental</span>
+            <div class="icon-badge badge-mental">
+              <i data-lucide="brain"></i>
+            </div>
+          </div>
+          <h2 class="h3 fw-bold my-1">{{ libros().length }}</h2>
+          <p class="small text-muted-custom mb-3">Libros en seguimiento</p>
+        </div>
+        <button class="btn btn-sm btn-smb-secondary align-self-start" (click)="setSection('lecturas')">
+          <span>Ver catálogo</span>
+          <i data-lucide="arrow-right" class="icon-xs"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Banner de acceso rápido -->
+    <div class="card card-smb p-4">
+      <div class="flex items-center gap-2 mb-2">
+        <i data-lucide="sparkles" class="icon-primario"></i>
+        <h2 class="h5 fw-bold mb-0">Constancia diaria</h2>
+      </div>
+      <p class="text-muted-custom small mb-3">Registra tus entrenamientos y mantén un hábito continuo de lectura para fortalecer cuerpo y mente.</p>
+      <div class="flex flex-wrap gap-2">
+        <button class="btn btn-sm btn-smb-primary" (click)="setSection('rutinas')">
+          <i data-lucide="dumbbell" class="icon-sm"></i>
+          <span>Entrenar hoy</span>
+        </button>
+        <button class="btn btn-sm btn-smb-secondary" (click)="setSection('lecturas')">
+          <i data-lucide="book-open" class="icon-sm"></i>
+          <span>Explorar libros</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECCIÓN 2: RUTINAS Y EJERCICIOS (MÓDULO FÍSICO) -->
+  <section id="sec-rutinas" class="app-section" [class.active]="activeSection() === 'rutinas'">
+    <div class="flex flex-wrap justify-between items-center mb-4 gap-2">
+      <div>
+        <h1 class="h3 fw-bold mb-1 inline-flex items-center gap-2">
+          <i data-lucide="dumbbell" class="icon-primario"></i>
+          <span>Módulo Físico: Rutinas</span>
+        </h1>
+        <p class="text-muted-custom mb-0">Crea tus rutinas y organiza los ejercicios correspondientes.</p>
+      </div>
+      <button class="btn btn-sm btn-smb-primary" type="button" (click)="toggleFormRutina()">
+        <i data-lucide="plus-circle" class="icon-sm"></i>
+        <span>Nueva rutina</span>
+      </button>
+    </div>
+
+    @if (alertRutinas()) {
+      <div [class]="'alert alert-' + alertRutinas()!.tipo" role="alert">
+        <i data-lucide="check-circle" class="icon-sm"></i>
+        <span>{{ alertRutinas()!.mensaje }}</span>
+      </div>
+    }
+
+    <!-- Formulario para agregar rutina -->
+    <div class="collapse mb-4" [class.show]="formRutinaOpen()">
+      <div class="card card-smb p-4">
+        <h2 class="h6 fw-bold mb-3 inline-flex items-center gap-2">
+          <i data-lucide="plus" class="icon-sm icon-primario"></i>
+          <span>Crear nueva rutina</span>
+        </h2>
+        <form (ngSubmit)="guardarRutina()">
+          <div class="form-group mb-3">
+            <label for="rutinas-nombre" class="form-label small">Nombre de la rutina</label>
+            <input type="text" class="form-control" id="rutinas-nombre" name="nombre"
+              [(ngModel)]="nuevaRutina.nombre" placeholder="Ej. Piernas y Abdomen" required>
+          </div>
+          <div class="form-group mb-3">
+            <label for="rutinas-descripcion" class="form-label small">Descripción</label>
+            <input type="text" class="form-control" id="rutinas-descripcion" name="descripcion"
+              [(ngModel)]="nuevaRutina.descripcion" placeholder="Ej. 45 minutos enfocados en tren inferior">
+          </div>
+          <div class="flex gap-2">
+            <button type="submit" class="btn btn-sm btn-smb-primary">
+              <i data-lucide="check" class="icon-sm"></i>
+              <span>Guardar rutina</span>
+            </button>
+            <button type="button" class="btn btn-sm btn-smb-secondary" (click)="toggleFormRutina()">
+              <i data-lucide="x" class="icon-sm"></i>
+              <span>Cancelar</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Contenedor de rutinas -->
+    <div class="grid grid-cols-2">
+      @if (rutinas().length === 0) {
+        <div class="col-12" style="grid-column: 1 / -1;">
+          <div class="card card-smb p-4 text-center text-muted-custom">
+            <i data-lucide="dumbbell" class="icon-xl mb-2 mx-auto d-block text-muted-custom"></i>
+            <p class="small mb-0">No hay rutinas creadas todavía. Crea una con el botón "Nueva rutina".</p>
+          </div>
+        </div>
+      }
+
+      @for (rutina of rutinas(); track rutina._id) {
+        <div class="card card-smb p-4 h-100 flex flex-col justify-between">
+          <div>
+            <div class="flex justify-between items-start mb-2 gap-2">
+              <h3 class="h5 fw-bold mb-0 inline-flex items-center gap-2">
+                <i data-lucide="dumbbell" class="icon-primario icon-sm"></i>
+                <span>{{ rutina.nombre }}</span>
+              </h3>
+              <div class="inline-flex items-center gap-2">
+                <button class="btn btn-sm btn-smb-secondary" (click)="abrirModalEjercicio(rutina)">
+                  <i data-lucide="plus" class="icon-xs"></i>
+                  <span>Ejercicio</span>
+                </button>
+                <button class="btn btn-sm btn-smb-secondary text-danger p-2" title="Eliminar rutina" (click)="eliminarRutina(rutina)">
+                  <i data-lucide="trash-2" class="icon-xs"></i>
+                </button>
+              </div>
+            </div>
+
+            @if (rutina.descripcion) {
+              <p class="small text-muted-custom mb-3">{{ rutina.descripcion }}</p>
+            }
+
+            <ul class="list-unstyled small mb-0">
+              @if (!rutina.ejercicios || rutina.ejercicios.length === 0) {
+                <li class="text-muted-custom fst-italic py-2">Sin ejercicios agregados.</li>
+              }
+              @for (ej of rutina.ejercicios; track $index) {
+                <li class="py-2 border-top flex justify-between items-center">
+                  <span class="inline-flex items-center gap-2">
+                    <i data-lucide="check" class="icon-exito icon-xs"></i>
+                    <strong class="text-body">{{ ej.nombre }}</strong>
+                    <span class="badge badge-light">{{ ej.series }} × {{ ej.repeticiones }}</span>
+                  </span>
+                  @if (ej.notas) {
+                    <span class="text-muted-custom ms-2 small">{{ ej.notas }}</span>
+                  }
+                </li>
+              }
+            </ul>
+          </div>
+        </div>
+      }
+    </div>
+  </section>
+
+  <!-- SECCIÓN 3: PROGRESO (MÓDULO FÍSICO) -->
+  <section id="sec-progreso" class="app-section" [class.active]="activeSection() === 'progreso'">
+    <div class="flex flex-wrap justify-between items-center mb-4 gap-2">
+      <div>
+        <h1 class="h3 fw-bold mb-1 inline-flex items-center gap-2">
+          <i data-lucide="trending-up" class="icon-primario"></i>
+          <span>Módulo Físico: Progreso</span>
+        </h1>
+        <p class="text-muted-custom mb-0">Registra tus sesiones completadas y controla tu peso corporal.</p>
+      </div>
+      <button class="btn btn-sm btn-smb-primary" type="button" (click)="toggleFormProgreso()">
+        <i data-lucide="plus-circle" class="icon-sm"></i>
+        <span>Registrar sesión</span>
+      </button>
+    </div>
+
+    @if (alertProgreso()) {
+      <div [class]="'alert alert-' + alertProgreso()!.tipo" role="alert">
+        <i data-lucide="check-circle" class="icon-sm"></i>
+        <span>{{ alertProgreso()!.mensaje }}</span>
+      </div>
+    }
+
+    <!-- Formulario de nuevo registro -->
+    <div class="collapse mb-4" [class.show]="formProgresoOpen()">
+      <div class="card card-smb p-4">
+        <h2 class="h6 fw-bold mb-3 inline-flex items-center gap-2">
+          <i data-lucide="calendar-plus" class="icon-sm icon-primario"></i>
+          <span>Anotar entrenamiento realizado</span>
+        </h2>
+        <form (ngSubmit)="guardarSesion()">
+          <div class="grid grid-cols-3 mb-3">
+            <div class="form-group mb-0">
+              <label for="progreso-fecha" class="form-label small">
+                <i data-lucide="calendar" class="icon-xs text-muted-custom"></i>
+                <span>Fecha</span>
+              </label>
+              <input type="date" class="form-control" id="progreso-fecha" name="fecha"
+                [(ngModel)]="nuevaSesion.fecha" required>
+            </div>
+            <div class="form-group mb-0">
+              <label for="progreso-rutina-select" class="form-label small">
+                <i data-lucide="dumbbell" class="icon-xs text-muted-custom"></i>
+                <span>Rutina completada</span>
+              </label>
+              <select class="form-select" id="progreso-rutina-select" name="rutina" [(ngModel)]="nuevaSesion.rutina">
+                <option value="">(Sin rutina fija / General)</option>
+                @for (r of rutinas(); track r._id) {
+                  <option [value]="r.nombre">{{ r.nombre }}</option>
+                }
+              </select>
+            </div>
+            <div class="form-group mb-0">
+              <label for="progreso-peso" class="form-label small">
+                <i data-lucide="scale" class="icon-xs text-muted-custom"></i>
+                <span>Peso corporal (kg, opcional)</span>
+              </label>
+              <input type="number" step="0.1" class="form-control" id="progreso-peso" name="peso"
+                [(ngModel)]="nuevaSesion.peso" placeholder="Ej. 70.5">
+            </div>
+          </div>
+          <div class="form-group mb-3">
+            <label for="progreso-notas" class="form-label small">
+              <i data-lucide="file-text" class="icon-xs text-muted-custom"></i>
+              <span>Notas de la sesión</span>
+            </label>
+            <input type="text" class="form-control" id="progreso-notas" name="notas"
+              [(ngModel)]="nuevaSesion.notas" placeholder="Ej. Buenas sensaciones en sentadillas">
+          </div>
+          <div class="flex gap-2">
+            <button type="submit" class="btn btn-sm btn-smb-primary">
+              <i data-lucide="check" class="icon-sm"></i>
+              <span>Guardar progreso</span>
+            </button>
+            <button type="button" class="btn btn-sm btn-smb-secondary" (click)="toggleFormProgreso()">
+              <i data-lucide="x" class="icon-sm"></i>
+              <span>Cancelar</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Tabla de historial -->
+    <div class="card card-smb p-0 overflow-hidden">
+      <div class="table-responsive">
+        <table class="table-smb mb-0">
+          <thead>
+            <tr>
+              <th scope="col">
+                <span class="inline-flex items-center gap-1">
+                  <i data-lucide="calendar" class="icon-xs text-muted-custom"></i>
+                  <span>Fecha</span>
+                </span>
+              </th>
+              <th scope="col">
+                <span class="inline-flex items-center gap-1">
+                  <i data-lucide="dumbbell" class="icon-xs text-muted-custom"></i>
+                  <span>Rutina</span>
+                </span>
+              </th>
+              <th scope="col">
+                <span class="inline-flex items-center gap-1">
+                  <i data-lucide="scale" class="icon-xs text-muted-custom"></i>
+                  <span>Peso</span>
+                </span>
+              </th>
+              <th scope="col">
+                <span class="inline-flex items-center gap-1">
+                  <i data-lucide="file-text" class="icon-xs text-muted-custom"></i>
+                  <span>Notas</span>
+                </span>
+              </th>
+              <th scope="col" class="text-end">
+                <span class="inline-flex items-center gap-1">
+                  <i data-lucide="settings" class="icon-xs text-muted-custom"></i>
+                  <span>Acción</span>
+                </span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            @if (sesiones().length === 0) {
+              <tr>
+                <td colspan="5" class="text-center text-muted-custom py-4">
+                  <div class="py-3">
+                    <i data-lucide="calendar" class="icon-xl mb-2 mx-auto d-block text-muted-custom"></i>
+                    <span>No hay entrenamientos registrados aún.</span>
+                  </div>
+                </td>
+              </tr>
+            }
+
+            @for (item of sesiones(); track item._id) {
+              <tr>
+                <td>
+                  <span class="d-inline-flex align-items-center gap-1 font-monospace small">
+                    <i data-lucide="calendar" class="icon-xs text-muted-custom"></i>
+                    <span>{{ item.fecha ? ('' + item.fecha).split('T')[0] : '-' }}</span>
+                  </span>
+                </td>
+                <td>
+                  <span class="d-inline-flex align-items-center gap-1 fw-semibold">
+                    <i data-lucide="dumbbell" class="icon-xs text-muted-custom"></i>
+                    <span>{{ item.rutina || '(General)' }}</span>
+                  </span>
+                </td>
+                <td>
+                  @if (item.peso) {
+                    <span class="badge text-bg-light border text-secondary">
+                      <i data-lucide="scale" class="icon-xs me-1"></i>{{ item.peso }} kg
+                    </span>
+                  } @else {
+                    <span class="text-muted-custom">-</span>
+                  }
+                </td>
+                <td class="small text-muted-custom">{{ item.notas || '-' }}</td>
+                <td class="text-end">
+                  <button class="btn btn-sm btn-smb-secondary py-1 px-2 text-danger" title="Eliminar registro"
+                    (click)="eliminarSesion(item)">
+                    <i data-lucide="trash-2" class="icon-xs"></i>
+                    <span class="d-none d-md-inline ms-1 small">Eliminar</span>
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECCIÓN 4: LECTURAS (MÓDULO MENTAL) -->
+  <section id="sec-lecturas" class="app-section" [class.active]="activeSection() === 'lecturas'">
+    <div class="flex flex-wrap justify-between items-center mb-4 gap-2">
+      <div>
+        <h1 class="h3 fw-bold mb-1 inline-flex items-center gap-2">
+          <i data-lucide="brain" class="icon-mental"></i>
+          <span>Módulo Mental: Libros y Hábitos</span>
+        </h1>
+        <p class="text-muted-custom mb-0">Catálogo de lecturas y seguimiento de tu estado de lectura.</p>
+      </div>
+      <button class="btn btn-sm btn-smb-primary" type="button" (click)="toggleFormLibro()">
+        <i data-lucide="plus-circle" class="icon-sm"></i>
+        <span>Nuevo libro</span>
+      </button>
+    </div>
+
+    @if (alertLecturas()) {
+      <div [class]="'alert alert-' + alertLecturas()!.tipo" role="alert">
+        <i data-lucide="check-circle" class="icon-sm"></i>
+        <span>{{ alertLecturas()!.mensaje }}</span>
+      </div>
+    }
+
+    <!-- Formulario para agregar nuevo libro -->
+    <div class="collapse mb-4" [class.show]="formLibroOpen()">
+      <div class="card card-smb p-4">
+        <h2 class="h6 fw-bold mb-3 inline-flex items-center gap-2">
+          <i data-lucide="book-plus" class="icon-sm icon-mental"></i>
+          <span>Registrar nueva lectura</span>
+        </h2>
+        <form (ngSubmit)="guardarLibro()">
+          <div class="grid grid-cols-2 mb-3">
+            <div class="form-group mb-0">
+              <label for="libro-titulo" class="form-label small">
+                <i data-lucide="book" class="icon-xs text-muted-custom"></i>
+                <span>Título del libro *</span>
+              </label>
+              <input type="text" class="form-control" id="libro-titulo" name="titulo"
+                [(ngModel)]="nuevoLibro.titulo" placeholder="Ej. El Hombre en Busca de Sentido" required>
+            </div>
+            <div class="form-group mb-0">
+              <label for="libro-autor" class="form-label small">
+                <i data-lucide="user" class="icon-xs text-muted-custom"></i>
+                <span>Autor</span>
+              </label>
+              <input type="text" class="form-control" id="libro-autor" name="autor"
+                [(ngModel)]="nuevoLibro.autor" placeholder="Ej. Viktor Frankl">
+            </div>
+          </div>
+          <div class="grid grid-cols-2 mb-3">
+            <div class="form-group mb-0">
+              <label for="libro-categoria" class="form-label small">
+                <i data-lucide="tag" class="icon-xs text-muted-custom"></i>
+                <span>Categoría</span>
+              </label>
+              <input type="text" class="form-control" id="libro-categoria" name="categoria"
+                [(ngModel)]="nuevoLibro.categoria" placeholder="Ej. Filosofía, Hábitos, Mentalidad">
+            </div>
+            <div class="form-group mb-0">
+              <label for="libro-estado" class="form-label small">
+                <i data-lucide="clock" class="icon-xs text-muted-custom"></i>
+                <span>Estado inicial</span>
+              </label>
+              <select class="form-select" id="libro-estado" name="estado" [(ngModel)]="nuevoLibro.estado">
+                <option value="pendiente">Pendiente</option>
+                <option value="leyendo">Leyendo</option>
+                <option value="terminado">Terminado</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group mb-3">
+            <label for="libro-descripcion" class="form-label small">
+              <i data-lucide="file-text" class="icon-xs text-muted-custom"></i>
+              <span>Descripción o notas (opcional)</span>
+            </label>
+            <input type="text" class="form-control" id="libro-descripcion" name="descripcion"
+              [(ngModel)]="nuevoLibro.descripcion" placeholder="Ej. Reflexiones sobre el propósito y la resiliencia personal">
+          </div>
+          <div class="flex gap-2">
+            <button type="submit" class="btn btn-sm btn-smb-primary">
+              <i data-lucide="check" class="icon-sm"></i>
+              <span>Guardar libro</span>
+            </button>
+            <button type="button" class="btn btn-sm btn-smb-secondary" (click)="toggleFormLibro()">
+              <i data-lucide="x" class="icon-sm"></i>
+              <span>Cancelar</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Catálogo de libros -->
+    <div class="grid grid-cols-3">
+      @if (libros().length === 0) {
+        <div class="col-12" style="grid-column: 1 / -1;">
+          <div class="card card-smb p-4 text-center text-muted-custom">
+            <i data-lucide="book-open" class="icon-xl mb-2 mx-auto d-block text-muted-custom"></i>
+            <p class="small mb-3">No tienes libros registrados en tu lista.</p>
+            <div class="flex justify-center gap-2">
+              <button class="btn btn-sm btn-smb-primary" (click)="toggleFormLibro()">
+                <i data-lucide="plus" class="icon-xs"></i>
+                <span>Registrar lectura</span>
+              </button>
+              <button class="btn btn-sm btn-smb-secondary" (click)="sembrarLibrosIniciales()">
+                <i data-lucide="sparkles" class="icon-xs"></i>
+                <span>Cargar recomendadas</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      }
+
+      @for (libro of libros(); track libro._id) {
+        <div class="card card-smb p-4 h-100 flex flex-col justify-between">
+          <div>
+            <div class="flex justify-between items-start mb-2 gap-2">
+              <span class="badge badge-light">
+                <i data-lucide="tag" class="icon-xs"></i>
+                <span>{{ libro.categoria || 'General' }}</span>
+              </span>
+              <button class="btn btn-sm btn-smb-secondary text-danger p-1" title="Eliminar lectura"
+                (click)="eliminarLibro(libro)">
+                <i data-lucide="trash-2" class="icon-xs"></i>
+              </button>
+            </div>
+
+            <h3 class="h6 fw-bold mb-1 inline-flex items-center gap-1">
+              <i data-lucide="book" class="icon-xs icon-mental"></i>
+              <span>{{ libro.titulo }}</span>
+            </h3>
+
+            <p class="small text-muted-custom mb-2 inline-flex items-center gap-1">
+              <i data-lucide="user" class="icon-xs"></i>
+              <span>Autor: {{ libro.autor || 'Desconocido' }}</span>
+            </p>
+
+            <p class="small text-muted-custom mb-3">{{ libro.descripcion || '' }}</p>
+          </div>
+
+          <div class="border-top pt-3 flex justify-between items-center gap-2">
+            <span [class]="'badge badge-smb-' + libro.estado">
+              <i [attr.data-lucide]="getIconoEstadoLectura(libro.estado)" class="icon-xs"></i>
+              <span>{{ libro.estado.toUpperCase() }}</span>
+            </span>
+
+            <select class="form-select form-select-sm form-select-smb w-auto"
+              [value]="libro.estado" (change)="actualizarEstadoLibro(libro, $any($event.target).value)">
+              <option value="pendiente">Pendiente</option>
+              <option value="leyendo">Leyendo</option>
+              <option value="terminado">Terminado</option>
+            </select>
+          </div>
+        </div>
+      }
+    </div>
+  </section>
+
+</main>
+
+<!-- Modal nativo puro para añadir ejercicio a una rutina -->
+@if (modalEjercicioOpen()) {
+  <div class="modal-overlay show" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2 class="h6 fw-bold inline-flex items-center gap-2">
+          <i data-lucide="dumbbell" class="icon-primario icon-sm"></i>
+          <span>Agregar ejercicio a: {{ activeRutinaForEjercicio()?.nombre }}</span>
+        </h2>
+        <button type="button" class="btn-close" (click)="cerrarModalEjercicio()" aria-label="Cerrar modal">
+          <i data-lucide="x" class="icon-sm"></i>
+        </button>
+      </div>
+      <form (ngSubmit)="guardarEjercicio()">
+        <div class="modal-body">
+          <div class="form-group mb-3">
+            <label for="ejercicio-nombre" class="form-label small">Nombre del ejercicio</label>
+            <input type="text" class="form-control" id="ejercicio-nombre" name="ejNombre"
+              [(ngModel)]="nuevoEjercicio.nombre" placeholder="Ej. Flexiones de pecho" required>
+          </div>
+          <div class="grid grid-cols-2 mb-3">
+            <div class="form-group mb-0">
+              <label for="ejercicio-series" class="form-label small inline-flex items-center gap-1">
+                <i data-lucide="repeat" class="icon-xs text-muted-custom"></i>
+                <span>Series</span>
+              </label>
+              <input type="number" min="1" class="form-control" id="ejercicio-series" name="ejSeries"
+                [(ngModel)]="nuevoEjercicio.series" required>
+            </div>
+            <div class="form-group mb-0">
+              <label for="ejercicio-repeticiones" class="form-label small inline-flex items-center gap-1">
+                <i data-lucide="hash" class="icon-xs text-muted-custom"></i>
+                <span>Repeticiones</span>
+              </label>
+              <input type="number" min="1" class="form-control" id="ejercicio-repeticiones" name="ejReps"
+                [(ngModel)]="nuevoEjercicio.repeticiones" required>
+            </div>
+          </div>
+          <div class="form-group mb-2">
+            <label for="ejercicio-notas" class="form-label small inline-flex items-center gap-1">
+              <i data-lucide="file-text" class="icon-xs text-muted-custom"></i>
+              <span>Notas de técnica</span>
+            </label>
+            <input type="text" class="form-control" id="ejercicio-notas" name="ejNotas"
+              [(ngModel)]="nuevoEjercicio.notas" placeholder="Ej. Pausa de 1 seg en contracción">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-sm btn-smb-secondary" (click)="cerrarModalEjercicio()">
+            <i data-lucide="x" class="icon-sm"></i>
+            <span>Cancelar</span>
+          </button>
+          <button type="submit" class="btn btn-sm btn-smb-primary">
+            <i data-lucide="check" class="icon-sm"></i>
+            <span>Guardar ejercicio</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
+
+<!-- Modal Flotante de Configuración Estilo Claude (2 Columnas) -->
+@if (configModalOpen()) {
+  <div class="modal-overlay config-overlay show" role="dialog" aria-modal="true" (click)="onBackdropClick($event)">
+    <div class="config-modal-box">
+      <!-- Columna Izquierda: Menú Lateral del Modal -->
+      <aside class="config-sidebar">
+        <div>
+          <div class="config-sidebar-header">
+            <i data-lucide="settings" class="icon-sm icon-primario"></i>
+            <h2 class="h6 fw-bold mb-0">Configuración</h2>
+          </div>
+
+          <nav class="config-nav">
+            <button type="button" class="config-nav-item" [class.active]="tabConfig() === 'perfil'" (click)="setTabConfig('perfil')">
+              <i data-lucide="user" class="icon-sm"></i>
+              <span>Cuenta y Perfil</span>
+            </button>
+            <button type="button" class="config-nav-item" [class.active]="tabConfig() === 'seguridad'" (click)="setTabConfig('seguridad')">
+              <i data-lucide="shield" class="icon-sm"></i>
+              <span>Seguridad</span>
+            </button>
+            <button type="button" class="config-nav-item" [class.active]="tabConfig() === 'apariencia'" (click)="setTabConfig('apariencia')">
+              <i data-lucide="palette" class="icon-sm"></i>
+              <span>Apariencia</span>
+            </button>
+          </nav>
+        </div>
+
+        <div class="config-sidebar-footer">
+          <button type="button" class="config-logout-btn" (click)="logout()" title="Cerrar sesión de SMB">
+            <i data-lucide="log-out" class="icon-sm"></i>
+            <span>Cerrar sesión</span>
+          </button>
+        </div>
+      </aside>
+
+      <!-- Columna Derecha: Panel de Contenido Dinámico -->
+      <section class="config-content">
+        <div class="config-header">
+          <h3 class="h6 fw-bold mb-0">
+            @if (tabConfig() === 'perfil') { Cuenta y Perfil }
+            @if (tabConfig() === 'seguridad') { Seguridad y Contraseña }
+            @if (tabConfig() === 'apariencia') { Preferencias de Apariencia }
+          </h3>
+          <button type="button" class="btn-close" (click)="cerrarModalConfig()" aria-label="Cerrar ventana">
+            <i data-lucide="x" class="icon-sm"></i>
+          </button>
+        </div>
+
+        <div class="config-body">
+          <!-- PESTAÑA 1: Cuenta y Perfil -->
+          @if (tabConfig() === 'perfil') {
+            @if (alertPerfil()) {
+              <div [class]="'alert alert-' + alertPerfil()!.tipo + ' mb-3'" role="alert">
+                <i [attr.data-lucide]="alertPerfil()!.tipo === 'success' ? 'check-circle' : 'alert-circle'" class="icon-sm"></i>
+                <span>{{ alertPerfil()!.mensaje }}</span>
+              </div>
+            }
+
+            <form (ngSubmit)="guardarPerfil()">
+              <div class="grid grid-cols-2 mb-3">
+                <div class="form-group mb-0">
+                  <label for="cfg-nombre" class="form-label small">
+                    <i data-lucide="user" class="icon-xs text-muted-custom"></i>
+                    <span>Nombre completo *</span>
+                  </label>
+                  <input type="text" class="form-control" id="cfg-nombre" name="nombre"
+                    [(ngModel)]="perfilForm.nombre" required>
+                </div>
+                <div class="form-group mb-0">
+                  <label for="cfg-correo" class="form-label small">
+                    <i data-lucide="mail" class="icon-xs text-muted-custom"></i>
+                    <span>Correo electrónico *</span>
+                  </label>
+                  <input type="email" class="form-control" id="cfg-correo" name="correo"
+                    [(ngModel)]="perfilForm.correo" required>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 mb-3">
+                <div class="form-group mb-0">
+                  <label for="cfg-fecha" class="form-label small flex justify-between items-center">
+                    <span class="inline-flex items-center gap-1">
+                      <i data-lucide="calendar" class="icon-xs text-muted-custom"></i>
+                      <span>Fecha de nacimiento</span>
+                    </span>
+                    @if (edadCalculada() !== null) {
+                      <span class="badge badge-light font-monospace">{{ edadCalculada() }} años</span>
+                    }
+                  </label>
+                  <input type="date" class="form-control" id="cfg-fecha" name="fechaNacimiento"
+                    [ngModel]="perfilFechaNacimiento()" (ngModelChange)="onFechaNacimientoChange($event)" [max]="maxDate">
+                </div>
+                <div class="form-group mb-0">
+                  <label for="cfg-peso" class="form-label small">
+                    <i data-lucide="scale" class="icon-xs text-muted-custom"></i>
+                    <span>Peso corporal (kg)</span>
+                  </label>
+                  <input type="number" step="0.1" min="20" max="350" class="form-control" id="cfg-peso" name="peso"
+                    [(ngModel)]="perfilForm.peso" placeholder="Ej. 70.5">
+                </div>
+              </div>
+
+              <div class="form-group mb-4">
+                <label for="cfg-objetivo" class="form-label small">
+                  <i data-lucide="target" class="icon-xs text-muted-custom"></i>
+                  <span>Objetivo principal de bienestar</span>
+                </label>
+                <select class="form-select" id="cfg-objetivo" name="objetivo"
+                  [ngModel]="cfgObjetivoTipo()" (ngModelChange)="cfgObjetivoTipo.set($event)">
+                  <option value="fuerza">Ganar fuerza y masa muscular</option>
+                  <option value="resistencia">Mejorar resistencia y salud</option>
+                  <option value="lectura">Crear hábito de lectura y enfoque</option>
+                  <option value="integral">Equilibrio integral cuerpo y mente</option>
+                  <option value="otro">Otro (describir mi objetivo)</option>
+                </select>
+
+                @if (cfgObjetivoTipo() === 'otro') {
+                  <div class="step-fade-in mt-2">
+                    <input type="text" class="form-control" id="cfg-objetivo-custom" name="objetivoCustom"
+                      [ngModel]="cfgObjetivoPersonalizado()" (ngModelChange)="cfgObjetivoPersonalizado.set($event)"
+                      placeholder="Ej. Correr 5km y leer 1 libro al mes" maxlength="120" required>
+                  </div>
+                }
+              </div>
+
+              <div class="flex justify-end gap-2">
+                <button type="submit" class="btn btn-sm btn-smb-primary" [disabled]="isSavingPerfil()">
+                  <i data-lucide="check" class="icon-sm"></i>
+                  <span>{{ isSavingPerfil() ? 'Guardando...' : 'Guardar cambios' }}</span>
+                </button>
+              </div>
+            </form>
+          }
+
+          <!-- PESTAÑA 2: Seguridad -->
+          @if (tabConfig() === 'seguridad') {
+            @if (alertPassword()) {
+              <div [class]="'alert alert-' + alertPassword()!.tipo + ' mb-3'" role="alert">
+                <i [attr.data-lucide]="alertPassword()!.tipo === 'success' ? 'check-circle' : 'alert-circle'" class="icon-sm"></i>
+                <span>{{ alertPassword()!.mensaje }}</span>
+              </div>
+            }
+
+            <form (ngSubmit)="cambiarPassword()">
+              <div class="form-group mb-3">
+                <label for="pwd-actual" class="form-label small">
+                  <i data-lucide="lock" class="icon-xs text-muted-custom"></i>
+                  <span>Contraseña actual *</span>
+                </label>
+                <input type="password" class="form-control" id="pwd-actual" name="passwordActual"
+                  [(ngModel)]="passwordForm.passwordActual" placeholder="Ingresa tu contraseña actual" required>
+              </div>
+
+              <div class="grid grid-cols-2 mb-4">
+                <div class="form-group mb-0">
+                  <label for="pwd-nueva" class="form-label small">
+                    <i data-lucide="key" class="icon-xs text-muted-custom"></i>
+                    <span>Nueva contraseña *</span>
+                  </label>
+                  <input type="password" class="form-control" id="pwd-nueva" name="passwordNueva"
+                    [(ngModel)]="passwordForm.passwordNueva" placeholder="Mínimo 6 caracteres" required minlength="6">
+                </div>
+                <div class="form-group mb-0">
+                  <label for="pwd-confirm" class="form-label small">
+                    <i data-lucide="check-check" class="icon-xs text-muted-custom"></i>
+                    <span>Confirmar nueva contraseña *</span>
+                  </label>
+                  <input type="password" class="form-control" id="pwd-confirm" name="confirmarPassword"
+                    [(ngModel)]="passwordForm.confirmarPassword" placeholder="Repite la nueva contraseña" required minlength="6">
+                </div>
+              </div>
+
+              <div class="flex justify-end gap-2">
+                <button type="submit" class="btn btn-sm btn-smb-primary" [disabled]="isSavingPassword()">
+                  <i data-lucide="shield-check" class="icon-sm"></i>
+                  <span>{{ isSavingPassword() ? 'Actualizando...' : 'Actualizar contraseña' }}</span>
+                </button>
+              </div>
+            </form>
+          }
+
+          <!-- PESTAÑA 3: Apariencia -->
+          @if (tabConfig() === 'apariencia') {
+            <div class="mb-2">
+              <p class="small text-muted-custom mb-3">Personaliza el tema visual de la aplicación según tu preferencia o momento del día.</p>
+              
+              <div class="grid grid-cols-2 gap-3 mb-2">
+                <button type="button" class="theme-choice-card" [class.active]="themeService.currentTheme() === 'dark'"
+                  (click)="themeService.setTheme('dark'); refreshIcons()">
+                  <div class="theme-choice-preview dark-preview">
+                    <div class="preview-bar"></div>
+                    <div class="preview-content"></div>
+                  </div>
+                  <div class="theme-choice-info">
+                    <div class="flex items-center justify-between mb-1">
+                      <span class="fw-semibold small inline-flex items-center gap-1">
+                        <i data-lucide="moon" class="icon-xs"></i>
+                        <span>Tema Oscuro</span>
+                      </span>
+                      @if (themeService.currentTheme() === 'dark') {
+                        <i data-lucide="check-circle-2" class="icon-xs icon-primario"></i>
+                      }
+                    </div>
+                    <span class="small text-muted-custom d-block">Máximo contraste y menor fatiga visual</span>
+                  </div>
+                </button>
+
+                <button type="button" class="theme-choice-card" [class.active]="themeService.currentTheme() === 'light'"
+                  (click)="themeService.setTheme('light'); refreshIcons()">
+                  <div class="theme-choice-preview light-preview">
+                    <div class="preview-bar"></div>
+                    <div class="preview-content"></div>
+                  </div>
+                  <div class="theme-choice-info">
+                    <div class="flex items-center justify-between mb-1">
+                      <span class="fw-semibold small inline-flex items-center gap-1">
+                        <i data-lucide="sun" class="icon-xs"></i>
+                        <span>Tema Claro</span>
+                      </span>
+                      @if (themeService.currentTheme() === 'light') {
+                        <i data-lucide="check-circle-2" class="icon-xs icon-primario"></i>
+                      }
+                    </div>
+                    <span class="small text-muted-custom d-block">Alta luminosidad y legibilidad diurna</span>
+                  </div>
+                </button>
+              </div>
+            </div>
+          }
+        </div>
+      </section>
+    </div>
+  </div>
+}

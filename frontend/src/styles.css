@@ -1,0 +1,712 @@
+/* ==========================================================================
+   SMB - Estilos Globales (CSS Puro Moderno - Tema Oscuro Neutro Puro)
+   Modo Oscuro Puro (sin azules) por defecto y Modo Claro dinámico.
+   ========================================================================== */
+
+/* 1. Reset moderno y normalización */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+/* 2. Variables de Diseño (MODO OSCURO PURO NEUTRO - POR PREDETERMINADO) */
+:root {
+  /* Paleta base neutra pura: carbón, grafito y negro (sin tintes azules) */
+  --color-bg: #0d0d0f;
+  --bg-primary: var(--color-bg);
+  --color-card: #17171a;
+  --color-card-border: rgba(255, 255, 255, 0.08);
+  --color-input-bg: #121214;
+  --color-input-border: rgba(255, 255, 255, 0.12);
+
+  --color-texto: #f4f4f5;
+  --color-texto-secundario: #a1a1aa;
+  --color-texto-mutado: #71717a;
+
+  /* Color primario rojo vibrante sobre negro */
+  --color-primario: #e02424;
+  --color-primario-hover: #b91c1c;
+  --color-primario-light: rgba(224, 36, 36, 0.14);
+  --color-primario-border: rgba(224, 36, 36, 0.35);
+
+  /* Elementos secundarios y botones neutros oscuros */
+  --color-secundario: #26262b;
+  --color-secundario-hover: #33333a;
+  --color-secundario-texto: #f4f4f5;
+
+  /* Acentos de módulos con fondos y bordes neutros */
+  --color-fisico: #e02424;
+  --color-fisico-bg: rgba(224, 36, 36, 0.14);
+  --color-fisico-border: rgba(224, 36, 36, 0.35);
+
+  --color-mental: #60a5fa;
+  --color-mental-bg: rgba(255, 255, 255, 0.05);
+  --color-mental-border: #33333a;
+
+  --color-exito: #22c55e;
+  --color-exito-bg: rgba(255, 255, 255, 0.05);
+  --color-exito-border: #33333a;
+
+  --color-advertencia: #f59e0b;
+  --color-advertencia-bg: rgba(255, 255, 255, 0.05);
+  --color-advertencia-border: #33333a;
+
+  --color-nav-bg: rgba(18, 18, 22, 0.52);
+  --color-nav-border: rgba(255, 255, 255, 0.08);
+  --color-nav-shadow: 0 4px 30px rgba(0, 0, 0, 0.25);
+  --color-section-alt: #121215;
+
+  /* Geometría moderna SaaS: bordes redondeados y acabados finos */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --shadow-subtle: 0 1px 3px rgba(0, 0, 0, 0.6);
+  --shadow-card: 0 4px 8px -1px rgba(0, 0, 0, 0.65), 0 2px 4px -2px rgba(0, 0, 0, 0.4);
+  --shadow-hover: 0 12px 24px -4px rgba(0, 0, 0, 0.8);
+  --transition-smooth: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* 3. Variables de Diseño (MODO CLARO DIURNO - TONOS GRISÁCEOS CONFORTABLES) */
+[data-theme="light"] {
+  /* Paleta diurna suave con fondos grisáceos elegantes (sin blanco puro cegador) */
+  --color-bg: #eaedf1;
+  --bg-primary: var(--color-bg);
+  --color-card: #f5f7fa;
+  --color-card-border: rgba(0, 0, 0, 0.1);
+  --color-input-bg: #ffffff;
+  --color-input-border: rgba(0, 0, 0, 0.15);
+
+  --color-texto: #181d24;
+  --color-texto-secundario: #505967;
+  --color-texto-mutado: #7e8794;
+
+  --color-primario: #c40000;
+  --color-primario-hover: #9f0000;
+  --color-primario-light: rgba(196, 0, 0, 0.08);
+  --color-primario-border: rgba(196, 0, 0, 0.22);
+
+  --color-secundario: #dde2e8;
+  --color-secundario-hover: #cfd5dc;
+  --color-secundario-texto: #1c222b;
+
+  --color-fisico: #c40000;
+  --color-fisico-bg: rgba(196, 0, 0, 0.08);
+  --color-fisico-border: rgba(196, 0, 0, 0.22);
+
+  --color-mental: #1d4ed8;
+  --color-mental-bg: rgba(29, 78, 216, 0.08);
+  --color-mental-border: rgba(29, 78, 216, 0.22);
+
+  --color-exito: #15803d;
+  --color-exito-bg: rgba(21, 128, 61, 0.08);
+  --color-exito-border: rgba(21, 128, 61, 0.22);
+
+  --color-advertencia: #b45309;
+  --color-advertencia-bg: rgba(180, 83, 9, 0.08);
+  --color-advertencia-border: rgba(180, 83, 9, 0.22);
+
+  --color-nav-bg: rgba(255, 255, 255, 0.7);
+  --color-nav-border: rgba(0, 0, 0, 0.08);
+  --color-nav-shadow: 0 4px 30px rgba(0, 0, 0, 0.06);
+  --color-section-alt: #e1e5eb;
+
+  --shadow-subtle: 0 1px 3px rgba(0, 0, 0, 0.06);
+  --shadow-card: 0 4px 10px -1px rgba(0, 0, 0, 0.07), 0 2px 4px -2px rgba(0, 0, 0, 0.04);
+  --shadow-hover: 0 10px 20px -3px rgba(0, 0, 0, 0.1);
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 80px;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  background-color: var(--color-bg);
+  color: var(--color-texto);
+  min-height: 100vh;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+/* 4. Contenedor centrado */
+.container {
+  width: 100%;
+  max-width: 1160px;
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: 1.5rem;
+  padding-right: 1.5rem;
+}
+
+/* 5. Cuadrícula moderna CSS Grid */
+.grid {
+  display: grid;
+  gap: 1.75rem;
+}
+
+.grid-cols-1 {
+  grid-template-columns: 1fr;
+}
+
+.grid-cols-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.grid-cols-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+@media (max-width: 992px) {
+  .grid-cols-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  .grid-cols-2,
+  .grid-cols-3 {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* 6. Utilidades Flexbox */
+.flex { display: flex; }
+.inline-flex { display: inline-flex; }
+.flex-col { flex-direction: column; }
+.flex-wrap { flex-wrap: wrap; }
+.items-center { align-items: center; }
+.items-start { align-items: flex-start; }
+.justify-between { justify-content: space-between; }
+.justify-center { justify-content: center; }
+.justify-end { justify-content: flex-end; }
+.gap-1 { gap: 0.35rem; }
+.gap-2 { gap: 0.65rem; }
+.gap-3 { gap: 1.25rem; }
+.gap-4 { gap: 1.75rem; }
+.flex-1 { flex: 1 1 0%; }
+
+/* 7. Espaciados y tipografía */
+.m-0 { margin: 0; }
+.mb-0 { margin-bottom: 0; }
+.mb-1 { margin-bottom: 0.35rem; }
+.mb-2 { margin-bottom: 0.65rem; }
+.mb-3 { margin-bottom: 1.15rem; }
+.mb-4 { margin-bottom: 1.75rem; }
+.mb-5 { margin-bottom: 2.5rem; }
+.mt-1 { margin-top: 0.35rem; }
+.mt-2 { margin-top: 0.65rem; }
+.mt-3 { margin-top: 1.15rem; }
+.mt-4 { margin-top: 1.75rem; }
+.mt-auto { margin-top: auto; }
+.me-1 { margin-right: 0.35rem; }
+.me-2 { margin-right: 0.65rem; }
+.me-3 { margin-right: 1.15rem; }
+.me-4 { margin-right: 1.75rem; }
+.ms-1 { margin-left: 0.35rem; }
+.ms-2 { margin-left: 0.65rem; }
+.py-1 { padding-top: 0.35rem; padding-bottom: 0.35rem; }
+.py-2 { padding-top: 0.65rem; padding-bottom: 0.65rem; }
+.py-3 { padding-top: 1.15rem; padding-bottom: 1.15rem; }
+.py-4 { padding-top: 1.75rem; padding-bottom: 1.75rem; }
+.py-5 { padding-top: 4.5rem; padding-bottom: 4.5rem; }
+.px-2 { padding-left: 0.65rem; padding-right: 0.65rem; }
+.px-3 { padding-left: 1.15rem; padding-right: 1.15rem; }
+.px-4 { padding-left: 1.75rem; padding-right: 1.75rem; }
+.p-0 { padding: 0; }
+.p-2 { padding: 0.65rem; }
+.p-3 { padding: 1.15rem; }
+.p-4 { padding: 1.75rem; }
+
+.text-center { text-align: center; }
+.text-start { text-align: left; }
+.text-end { text-align: right; }
+.text-uppercase { text-transform: uppercase; }
+.text-truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fw-normal { font-weight: 400; }
+.fw-semibold { font-weight: 600; }
+.fw-bold { font-weight: 700; }
+.small { font-size: 0.875rem; }
+.text-muted-custom { color: var(--color-texto-secundario); }
+.text-body { color: var(--color-texto); }
+.text-danger { color: var(--color-fisico); }
+.text-primary { color: var(--color-mental); }
+.text-success { color: var(--color-exito); }
+.text-decoration-none { text-decoration: none; }
+.list-unstyled { list-style: none; }
+.font-monospace { font-family: SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+
+.w-100 { width: 100%; }
+.w-auto { width: auto; }
+.h-100 { height: 100%; }
+.overflow-hidden { overflow: hidden; }
+.border-top { border-top: 1px solid var(--color-card-border); }
+.border-bottom { border-bottom: 1px solid var(--color-card-border); }
+.section-alt { background-color: var(--color-section-alt); }
+
+.brand-logo-img {
+  height: 29px;
+  width: auto;
+  object-fit: contain;
+  display: inline-block;
+  vertical-align: middle;
+  flex-shrink: 0;
+}
+
+/* 8. Estilos de Iconos Lucide (svg.lucide) */
+svg.lucide, i[data-lucide] {
+  width: 1.15em;
+  height: 1.15em;
+  stroke-width: 2px;
+  stroke: currentColor;
+  fill: none;
+  vertical-align: -0.18em;
+  display: inline-block;
+  flex-shrink: 0;
+  transition: var(--transition-smooth);
+}
+
+.icon-xs svg.lucide, svg.lucide.icon-xs, i.icon-xs { width: 0.85em; height: 0.85em; stroke-width: 2.2px; }
+.icon-sm svg.lucide, svg.lucide.icon-sm, i.icon-sm { width: 1em; height: 1em; stroke-width: 2px; }
+.icon-md svg.lucide, svg.lucide.icon-md, i.icon-md { width: 1.25em; height: 1.25em; stroke-width: 2px; }
+.icon-lg svg.lucide, svg.lucide.icon-lg, i.icon-lg { width: 1.6em; height: 1.6em; stroke-width: 1.8px; }
+.icon-xl svg.lucide, svg.lucide.icon-xl, i.icon-xl { width: 2.25rem; height: 2.25rem; stroke-width: 1.75px; }
+
+.icon-primario, svg.lucide.icon-primario, i.icon-primario { color: var(--color-primario); }
+.icon-secundario, svg.lucide.icon-secundario, i.icon-secundario { color: var(--color-texto-secundario); }
+.icon-fisico, svg.lucide.icon-fisico, i.icon-fisico { color: var(--color-fisico); }
+.icon-mental, svg.lucide.icon-mental, i.icon-mental { color: var(--color-mental); }
+.icon-exito, svg.lucide.icon-exito, i.icon-exito { color: var(--color-exito); }
+.icon-advertencia, svg.lucide.icon-advertencia, i.icon-advertencia { color: var(--color-advertencia); }
+
+.icon-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-md);
+  flex-shrink: 0;
+}
+.icon-badge.badge-fisico {
+  background-color: var(--color-fisico-bg);
+  color: var(--color-fisico);
+  border: 1px solid var(--color-fisico-border);
+}
+.icon-badge.badge-mental {
+  background-color: var(--color-mental-bg);
+  color: var(--color-mental);
+  border: 1px solid var(--color-mental-border);
+}
+.icon-badge.badge-exito {
+  background-color: var(--color-exito-bg);
+  color: var(--color-exito);
+  border: 1px solid var(--color-exito-border);
+}
+.icon-badge.badge-secundario {
+  background-color: var(--color-secundario);
+  color: var(--color-secundario-texto);
+  border: 1px solid var(--color-card-border);
+}
+
+/* 9. Tarjetas con bordes sutiles y micro-interacciones suaves */
+.card-smb {
+  background-color: var(--color-card);
+  border: 1px solid var(--color-card-border);
+  color: var(--color-texto);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-subtle);
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.25s ease,
+    box-shadow 0.25s ease;
+}
+.card-smb:hover {
+  border-color: rgba(255, 255, 255, 0.18);
+  box-shadow: 0 8px 24px -4px rgba(0, 0, 0, 0.5);
+}
+[data-theme="light"] .card-smb:hover {
+  border-color: rgba(0, 0, 0, 0.18);
+  box-shadow: 0 8px 20px -4px rgba(0, 0, 0, 0.08);
+}
+
+/* 10. Botones con acabados redondeados y micro-interacción */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  font-weight: 500;
+  border-radius: var(--radius-md);
+  padding: 0.55rem 1.15rem;
+  font-size: 0.95rem;
+  border: 1px solid transparent;
+  cursor: pointer;
+  text-decoration: none;
+  font-family: inherit;
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+.btn-sm {
+  padding: 0.4rem 0.85rem;
+  font-size: 0.85rem;
+  border-radius: var(--radius-sm);
+}
+.btn-smb-primary {
+  background-color: var(--color-primario);
+  border-color: var(--color-primario);
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(224, 36, 36, 0.25);
+}
+.btn-smb-primary:hover,
+.btn-smb-primary:focus {
+  background-color: var(--color-primario-hover);
+  border-color: var(--color-primario-hover);
+  color: #ffffff;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 18px rgba(224, 36, 36, 0.4);
+}
+.btn-smb-secondary {
+  background-color: var(--color-secundario);
+  border: 1px solid var(--color-card-border);
+  color: var(--color-secundario-texto);
+}
+.btn-smb-secondary:hover,
+.btn-smb-secondary:focus {
+  background-color: var(--color-secundario-hover);
+  border-color: rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+[data-theme="light"] .btn-smb-secondary:hover {
+  border-color: rgba(0, 0, 0, 0.2);
+  color: var(--color-secundario-texto);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+/* Botón alternador de Tema (Día / Noche) */
+.btn-theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  padding: 0;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  user-select: none;
+  background-color: var(--color-secundario);
+  border: 1px solid var(--color-card-border);
+  color: var(--color-texto);
+  transition: var(--transition-smooth);
+}
+.btn-theme-toggle:hover {
+  background-color: var(--color-secundario-hover);
+  color: var(--color-primario);
+  border-color: var(--color-primario-border);
+  transform: scale(1.05);
+}
+
+/* 11. Formularios con radios refinados y resplandor rojo en focus */
+.form-group {
+  margin-bottom: 1.25rem;
+}
+.form-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-bottom: 0.45rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--color-texto);
+}
+.form-control,
+.form-select,
+.form-control-smb,
+.form-select-smb {
+  width: 100%;
+  background-color: var(--color-input-bg);
+  border: 1px solid var(--color-input-border);
+  color: var(--color-texto);
+  border-radius: var(--radius-sm);
+  padding: 0.65rem 0.95rem;
+  font-size: 0.95rem;
+  font-family: inherit;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+.form-control:focus,
+.form-select:focus,
+.form-control-smb:focus,
+.form-select-smb:focus {
+  background-color: var(--color-input-bg);
+  border-color: var(--color-primario);
+  color: var(--color-texto);
+  box-shadow: 0 0 0 3px rgba(224, 36, 36, 0.22);
+  outline: none;
+}
+.form-control::placeholder,
+.form-control-smb::placeholder {
+  color: var(--color-texto-mutado);
+}
+.form-select-sm {
+  padding: 0.35rem 0.65rem;
+  font-size: 0.85rem;
+}
+.input-group {
+  display: flex;
+  width: 100%;
+}
+.input-group .form-control,
+.input-group .form-control-smb {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.input-group .btn-toggle-password {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+/* 12. Tablas */
+.table-responsive {
+  width: 100%;
+  overflow-x: auto;
+}
+.table,
+.table-smb {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+.table th,
+.table td,
+.table-smb th,
+.table-smb td {
+  padding: 0.95rem 1.15rem;
+  border-bottom: 1px solid var(--color-card-border);
+}
+.table th,
+.table-smb th {
+  background-color: var(--color-secundario);
+  color: var(--color-texto-secundario);
+  font-weight: 600;
+  font-size: 0.825rem;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.table tr:hover td,
+.table-smb tr:hover td {
+  background-color: var(--color-secundario);
+}
+
+/* 13. Badges */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.65rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  border-radius: var(--radius-sm);
+  line-height: 1.2;
+}
+.badge-light {
+  background-color: var(--color-secundario);
+  color: var(--color-secundario-texto);
+  border: 1px solid var(--color-card-border);
+}
+.badge-danger, .badge-smb-pendiente {
+  background-color: var(--color-fisico-bg);
+  color: var(--color-fisico);
+  border: 1px solid var(--color-fisico-border);
+}
+.badge-primary, .badge-smb-leyendo {
+  background-color: var(--color-mental-bg);
+  color: var(--color-mental);
+  border: 1px solid var(--color-mental-border);
+}
+.badge-success, .badge-smb-terminado {
+  background-color: var(--color-exito-bg);
+  color: var(--color-exito);
+  border: 1px solid var(--color-exito-border);
+}
+
+/* 14. Alertas */
+.alert {
+  padding: 0.85rem 1.15rem;
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  margin-bottom: 1.25rem;
+  font-size: 0.9rem;
+}
+.alert-danger {
+  background-color: var(--color-fisico-bg);
+  border: 1px solid var(--color-fisico-border);
+  color: var(--color-fisico);
+}
+.alert-success {
+  background-color: var(--color-exito-bg);
+  border: 1px solid var(--color-exito-border);
+  color: var(--color-exito);
+}
+.alert-warning {
+  background-color: var(--color-advertencia-bg);
+  border: 1px solid var(--color-advertencia-border);
+  color: var(--color-advertencia);
+}
+.alert-info {
+  background-color: var(--color-mental-bg);
+  border: 1px solid var(--color-mental-border);
+  color: var(--color-mental);
+}
+
+/* 15. Pestañas */
+.tabs-nav {
+  display: flex;
+  border-bottom: 1px solid var(--color-card-border);
+  margin-bottom: 1.75rem;
+}
+.tab-btn {
+  flex: 1;
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  padding: 0.85rem 1rem;
+  font-weight: 500;
+  color: var(--color-texto-secundario);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  font-family: inherit;
+  font-size: 0.95rem;
+  transition: var(--transition-smooth);
+}
+.tab-btn:hover {
+  color: var(--color-primario);
+}
+.tab-btn.active {
+  color: var(--color-primario);
+  border-bottom-color: var(--color-primario);
+  font-weight: 600;
+}
+
+/* 16. Modal */
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background-color: rgba(0, 0, 0, 0.8);
+  backdrop-filter: blur(4px);
+  z-index: 1050;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.25rem;
+}
+.modal-box {
+  background-color: var(--color-card);
+  border: 1px solid var(--color-card-border);
+  border-radius: var(--radius-lg);
+  width: 100%;
+  max-width: 520px;
+  box-shadow: var(--shadow-hover);
+  overflow: hidden;
+  animation: modalSlide 0.2s ease-out;
+}
+@keyframes modalSlide {
+  from { opacity: 0; transform: translateY(-12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.modal-header {
+  padding: 1.15rem 1.5rem;
+  border-bottom: 1px solid var(--color-card-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.modal-body {
+  padding: 1.5rem;
+}
+.modal-footer {
+  padding: 1.15rem 1.5rem;
+  border-top: 1px solid var(--color-card-border);
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.65rem;
+}
+.btn-close {
+  background: none;
+  border: none;
+  color: var(--color-texto-secundario);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.4rem;
+  border-radius: var(--radius-sm);
+  transition: var(--transition-smooth);
+}
+.btn-close:hover {
+  color: var(--color-texto);
+  background-color: var(--color-secundario);
+}
+
+/* 17. Animaciones globales al scroll */
+.reveal-on-scroll {
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 0.65s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: opacity, transform;
+}
+
+.reveal-on-scroll.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.reveal-stagger > * {
+  opacity: 0;
+  transform: translateY(22px);
+  transition: opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: opacity, transform;
+}
+
+.reveal-stagger.is-visible > *:nth-child(1) { transition-delay: 0.05s; }
+.reveal-stagger.is-visible > *:nth-child(2) { transition-delay: 0.14s; }
+.reveal-stagger.is-visible > *:nth-child(3) { transition-delay: 0.23s; }
+.reveal-stagger.is-visible > *:nth-child(4) { transition-delay: 0.32s; }
+.reveal-stagger.is-visible > *:nth-child(5) { transition-delay: 0.41s; }
+.reveal-stagger.is-visible > *:nth-child(6) { transition-delay: 0.50s; }
+
+.reveal-stagger.is-visible > * {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* 18. Soporte global para overlay del Hero en Modo Claro */
+[data-theme="light"] .hero-bg-media {
+  background-image: url('/assets/img/odnof.jpg') !important;
+  filter: blur(2px) contrast(1.08) !important;
+}
+
+[data-theme="light"] .hero-bg-overlay {
+  background-color: transparent !important;
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.25) 0%, rgba(248, 250, 252, 0.42) 70%, var(--bg-primary, var(--color-bg)) 100%) !important;
+}
+
+[data-theme="light"] .hero-glow {
+  background: radial-gradient(circle, rgba(196, 0, 0, 0.12) 0%, rgba(196, 0, 0, 0.03) 40%, transparent 70%) !important;
+  filter: blur(75px) !important;
+}

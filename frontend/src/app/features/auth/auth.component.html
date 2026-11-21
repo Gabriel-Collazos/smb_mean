@@ -1,0 +1,197 @@
+<main class="auth-wrapper">
+  <div class="auth-card">
+    <header class="text-center mb-4">
+      <a routerLink="/" class="brand-link inline-flex items-center gap-2 mb-1 text-decoration-none" title="Volver a la presentación">
+        <img src="/assets/img/logo.svg" alt="Logo SMB" class="brand-logo-img">
+        <h1 class="h4 fw-bold text-uppercase mb-0 brand-title">SMB</h1>
+      </a>
+      <p class="text-muted-custom small mb-0">Salud Mental y Bienestar</p>
+    </header>
+
+    <!-- Alternancia entre Login y Registro -->
+    <nav class="tabs-nav" id="authTabs">
+      <button class="tab-btn" [class.active]="activeTab() === 'login'" (click)="setTab('login')" type="button"
+        [attr.aria-selected]="activeTab() === 'login'">
+        <i data-lucide="log-in" class="icon-sm"></i>
+        <span>Iniciar Sesión</span>
+      </button>
+      <button class="tab-btn" [class.active]="activeTab() === 'registro'" (click)="setTab('registro')" type="button"
+        [attr.aria-selected]="activeTab() === 'registro'">
+        <i data-lucide="user-plus" class="icon-sm"></i>
+        <span>Registrarse</span>
+      </button>
+    </nav>
+
+    <!-- Contenedor de Alertas -->
+    @if (alert()) {
+      <div [class]="'alert alert-' + alert()!.tipo" role="alert" aria-live="polite">
+        <i [attr.data-lucide]="alert()!.tipo === 'success' ? 'check-circle' : alert()!.tipo === 'warning' ? 'alert-triangle' : 'alert-circle'" class="icon-sm"></i>
+        <span>{{ alert()!.mensaje }}</span>
+      </div>
+    }
+
+    <div>
+      <!-- Formulario: Login -->
+      @if (activeTab() === 'login') {
+        <section class="tab-panel active">
+          <form (ngSubmit)="onLogin()" novalidate>
+            <div class="form-group mb-3">
+              <label for="login-correo" class="form-label">
+                <i data-lucide="mail" class="icon-xs text-muted-custom"></i>
+                <span>Correo electrónico</span>
+              </label>
+              <input type="email" class="form-control" id="login-correo" name="correo"
+                [(ngModel)]="loginData.correo" placeholder="tu@correo.com" required>
+            </div>
+
+            <div class="form-group mb-4">
+              <label for="login-password" class="form-label">
+                <i data-lucide="lock" class="icon-xs text-muted-custom"></i>
+                <span>Contraseña</span>
+              </label>
+              <div class="input-group">
+                <input [type]="showLoginPassword() ? 'text' : 'password'" class="form-control" id="login-password"
+                  name="password" [(ngModel)]="loginData.password" placeholder="Ingresa tu contraseña" required>
+                <button class="btn btn-toggle-password" type="button" (click)="toggleLoginPassword()"
+                  title="Mostrar u ocultar contraseña">
+                  <i [attr.data-lucide]="showLoginPassword() ? 'eye-off' : 'eye'" class="icon-sm"></i>
+                </button>
+              </div>
+            </div>
+
+            <div class="text-center">
+              <button type="submit" class="btn btn-smb-primary btn-auth-action fw-semibold" [disabled]="isLoading()">
+                <span>{{ isLoading() ? 'Iniciando sesión...' : 'Ingresar' }}</span>
+                <i data-lucide="arrow-right" class="icon-sm"></i>
+              </button>
+            </div>
+          </form>
+        </section>
+      }
+
+      <!-- Formulario: Registro en 2 Pasos -->
+      @if (activeTab() === 'registro') {
+        <section class="tab-panel active">
+          <!-- Indicador visual de pasos -->
+          <div class="step-indicator-wrapper mb-3">
+            <div class="step-indicator-track">
+              <span class="step-badge" [class.active]="pasoRegistro() === 1" (click)="retrocederPaso1()">
+                <i data-lucide="key-round" class="icon-xs"></i>
+                <span>1. Acceso</span>
+              </span>
+              <span class="step-divider"></span>
+              <span class="step-badge" [class.active]="pasoRegistro() === 2">
+                <i data-lucide="activity" class="icon-xs"></i>
+                <span>2. Bienestar</span>
+              </span>
+            </div>
+          </div>
+
+          <form (ngSubmit)="onRegistro()" novalidate>
+            <!-- PASO 1: Credenciales principales -->
+            @if (pasoRegistro() === 1) {
+              <div class="step-fade-in">
+                <div class="form-group mb-3">
+                  <label for="reg-nombre" class="form-label">
+                    <i data-lucide="user" class="icon-xs text-muted-custom"></i>
+                    <span>Nombre completo *</span>
+                  </label>
+                  <input type="text" class="form-control" id="reg-nombre" name="nombre"
+                    [(ngModel)]="regData.nombre" placeholder="Tu nombre" required minlength="2">
+                </div>
+
+                <div class="form-group mb-3">
+                  <label for="reg-correo" class="form-label">
+                    <i data-lucide="mail" class="icon-xs text-muted-custom"></i>
+                    <span>Correo electrónico *</span>
+                  </label>
+                  <input type="email" class="form-control" id="reg-correo" name="correo"
+                    [(ngModel)]="regData.correo" placeholder="ejemplo@correo.com" required>
+                </div>
+
+                <div class="form-group mb-4">
+                  <label for="reg-password" class="form-label">
+                    <i data-lucide="lock" class="icon-xs text-muted-custom"></i>
+                    <span>Contraseña *</span>
+                  </label>
+                  <div class="input-group">
+                    <input [type]="showRegPassword() ? 'text' : 'password'" class="form-control" id="reg-password"
+                      name="password" [(ngModel)]="regData.password" placeholder="Mínimo 6 caracteres" required minlength="6">
+                    <button class="btn btn-toggle-password" type="button" (click)="toggleRegPassword()"
+                      title="Mostrar u ocultar contraseña">
+                      <i [attr.data-lucide]="showRegPassword() ? 'eye-off' : 'eye'" class="icon-sm"></i>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="text-center">
+                  <button type="button" class="btn btn-smb-primary btn-auth-action fw-semibold" (click)="avanzarPaso2()">
+                    <span>Continuar</span>
+                    <i data-lucide="arrow-right" class="icon-sm"></i>
+                  </button>
+                </div>
+              </div>
+            }
+
+            <!-- PASO 2: Perfil de bienestar -->
+            @if (pasoRegistro() === 2) {
+              <div class="step-fade-in">
+                <div class="form-group mb-3">
+                  <label for="reg-fecha" class="form-label">
+                    <i data-lucide="calendar" class="icon-xs text-muted-custom"></i>
+                    <span>Fecha de nacimiento</span>
+                  </label>
+                  <input type="date" class="form-control" id="reg-fecha" name="fechaNacimiento"
+                    [(ngModel)]="regData.fechaNacimiento" [max]="maxDate">
+                </div>
+
+                <div class="form-group mb-3">
+                  <label for="reg-peso" class="form-label">
+                    <i data-lucide="scale" class="icon-xs text-muted-custom"></i>
+                    <span>Peso actual (kg, opcional)</span>
+                  </label>
+                  <input type="number" step="0.1" min="20" max="350" class="form-control" id="reg-peso" name="peso"
+                    [(ngModel)]="regData.peso" placeholder="Ej. 72.5">
+                </div>
+
+                <div class="form-group mb-4">
+                  <label for="reg-objetivo" class="form-label">
+                    <i data-lucide="target" class="icon-xs text-muted-custom"></i>
+                    <span>Objetivo principal</span>
+                  </label>
+                  <select class="form-select" id="reg-objetivo" name="objetivo"
+                    [ngModel]="objetivoTipo()" (ngModelChange)="objetivoTipo.set($event)">
+                    <option value="fuerza">Ganar fuerza y masa muscular</option>
+                    <option value="resistencia">Mejorar resistencia y salud</option>
+                    <option value="lectura">Crear hábito de lectura y enfoque</option>
+                    <option value="integral">Equilibrio integral cuerpo y mente</option>
+                    <option value="otro">Otro (describir mi objetivo)</option>
+                  </select>
+
+                  @if (objetivoTipo() === 'otro') {
+                    <div class="step-fade-in mt-2">
+                      <input type="text" class="form-control" id="reg-objetivo-custom" name="objetivoCustom"
+                        [ngModel]="objetivoPersonalizado()" (ngModelChange)="objetivoPersonalizado.set($event)"
+                        placeholder="Ej. Correr 5km y leer 1 libro al mes" maxlength="120" required>
+                    </div>
+                  }
+                </div>
+
+                <div class="auth-buttons-row">
+                  <button type="button" class="btn btn-smb-secondary btn-auth-step" (click)="retrocederPaso1()">
+                    <i data-lucide="arrow-left" class="icon-sm"></i>
+                    <span>Atrás</span>
+                  </button>
+                  <button type="submit" class="btn btn-smb-primary btn-auth-step fw-semibold" [disabled]="isLoading()">
+                    <i data-lucide="user-check" class="icon-sm"></i>
+                    <span>{{ isLoading() ? 'Creando cuenta...' : 'Finalizar registro' }}</span>
+                  </button>
+                </div>
+              </div>
+            }
+          </form>
+        </section>
+      }
+    </div>
+  </div>
+</main>

@@ -1,8 +1,6 @@
-# Dependencias
 node_modules/
-
-# Entorno
 .env
-
-# Respaldo temporal de version anterior
-SMB_old/
+*.log
+.DS_Store
+.angular/
+dist/
