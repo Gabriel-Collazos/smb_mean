@@ -4,21 +4,28 @@ import { Injectable, signal } from '@angular/core';
   providedIn: 'root'
 })
 export class ThemeService {
-  readonly currentTheme = signal<'dark' | 'light'>('dark');
+  readonly currentTheme = signal<'dark'>('dark');
 
   constructor() {
-    const saved = (localStorage.getItem('smb_theme') as 'dark' | 'light') || 'dark';
-    this.setTheme(saved);
+    this.enforceDarkTheme();
   }
 
-  setTheme(theme: 'dark' | 'light'): void {
-    this.currentTheme.set(theme);
-    document.documentElement.setAttribute('data-theme', theme);
-    localStorage.setItem('smb_theme', theme);
+  private enforceDarkTheme(): void {
+    if (typeof document !== 'undefined') {
+      document.documentElement.setAttribute('data-theme', 'dark');
+    }
+    if (typeof localStorage !== 'undefined') {
+      try {
+        localStorage.setItem('smb_theme', 'dark');
+      } catch {}
+    }
+  }
+
+  setTheme(_theme: 'dark' = 'dark'): void {
+    this.enforceDarkTheme();
   }
 
   toggleTheme(): void {
-    const next = this.currentTheme() === 'dark' ? 'light' : 'dark';
-    this.setTheme(next);
+    this.enforceDarkTheme();
   }
 }

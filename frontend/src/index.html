@@ -10,7 +10,8 @@
   <meta name="theme-color" content="#0d0d0f">
   <link rel="icon" type="image/svg+xml" href="assets/img/logo.svg">
   <script>
-    document.documentElement.setAttribute('data-theme', localStorage.getItem('smb_theme') || 'dark');
+    document.documentElement.setAttribute('data-theme', 'dark');
+    try { localStorage.setItem('smb_theme', 'dark'); } catch (e) {}
   </script>
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>

@@ -63,6 +63,7 @@ export class AuthService {
     fechaNacimiento?: string | null;
     peso?: number | null;
     objetivo?: string;
+    objetivoPersonal?: string;
   }): Observable<{ mensaje: string; usuario: Usuario }> {
     return this.http.put<{ mensaje: string; usuario: Usuario }>(`${this.apiUrl}/perfil`, datos).pipe(
       tap((res) => {

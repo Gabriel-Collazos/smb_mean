@@ -88,6 +88,34 @@
       <p class="text-muted-custom">Resumen de actividad física y mental sincronizado con MongoDB.</p>
     </div>
 
+    <!-- Tarjeta de Enfoque Personal activo -->
+    <div class="card card-smb p-4 mb-4 focus-objective-card">
+      <div class="flex flex-wrap justify-between items-center gap-3">
+        <div class="flex items-start gap-3">
+          <div class="focus-icon-badge">
+            <i data-lucide="target" class="icon-primario"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2 mb-1 flex-wrap">
+              <span class="small text-muted-custom text-uppercase fw-bold tracking-wider">Tu Enfoque Personal</span>
+              <span class="badge badge-smb-objetivo">{{ objetivoUsuario() }}</span>
+            </div>
+            <p class="small text-muted-custom mb-0">{{ guiaObjetivo().consejo }}</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <button class="btn btn-sm btn-smb-primary" (click)="setSection(guiaObjetivo().targetSection)">
+            <i [attr.data-lucide]="guiaObjetivo().iconoAccion" class="icon-xs"></i>
+            <span>{{ guiaObjetivo().accion }}</span>
+          </button>
+          <button class="btn btn-sm btn-smb-secondary" (click)="abrirModalConfigConEnfoque()" title="Modificar tu objetivo de bienestar">
+            <i data-lucide="edit-3" class="icon-xs"></i>
+            <span>Modificar</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
     <!-- Tarjetas de métricas -->
     <div class="grid grid-cols-3 mb-4">
       <div class="stat-card h-100 flex flex-col justify-between">
@@ -221,9 +249,18 @@
     <div class="grid grid-cols-2">
       @if (rutinas().length === 0) {
         <div class="col-12" style="grid-column: 1 / -1;">
-          <div class="card card-smb p-4 text-center text-muted-custom">
-            <i data-lucide="dumbbell" class="icon-xl mb-2 mx-auto d-block text-muted-custom"></i>
-            <p class="small mb-0">No hay rutinas creadas todavía. Crea una con el botón "Nueva rutina".</p>
+          <div class="card card-smb p-5 text-center text-muted-custom empty-state-box">
+            <div class="empty-state-icon-wrap mx-auto mb-3">
+              <i data-lucide="dumbbell" class="icon-xl icon-primario"></i>
+            </div>
+            <h3 class="h6 fw-bold text-white mb-2">Comienza tu plan para: {{ objetivoUsuario() }}</h3>
+            <p class="small text-muted-custom mb-3 mx-auto" style="max-width: 480px;">
+              Aún no has diseñado tu primera rutina física. Estructura una serie de ejercicios que impulse tu bienestar diario.
+            </p>
+            <button class="btn btn-sm btn-smb-primary" type="button" (click)="toggleFormRutina()">
+              <i data-lucide="plus-circle" class="icon-sm"></i>
+              <span>Diseñar primera rutina</span>
+            </button>
           </div>
         </div>
       }
@@ -398,10 +435,19 @@
           <tbody>
             @if (sesiones().length === 0) {
               <tr>
-                <td colspan="5" class="text-center text-muted-custom py-4">
-                  <div class="py-3">
-                    <i data-lucide="calendar" class="icon-xl mb-2 mx-auto d-block text-muted-custom"></i>
-                    <span>No hay entrenamientos registrados aún.</span>
+                <td colspan="5" class="text-center text-muted-custom py-5">
+                  <div class="py-2">
+                    <div class="empty-state-icon-wrap mx-auto mb-3">
+                      <i data-lucide="flame" class="icon-xl icon-primario"></i>
+                    </div>
+                    <h4 class="h6 fw-bold text-white mb-2">Tu historial está listo para avanzar hacia {{ objetivoUsuario() }}</h4>
+                    <p class="small text-muted-custom mb-3 mx-auto" style="max-width: 440px;">
+                      Cada sesión completada consolida tu disciplina. Anota tu primer entrenamiento con tu peso y sensaciones.
+                    </p>
+                    <button class="btn btn-sm btn-smb-primary" type="button" (click)="toggleFormProgreso()">
+                      <i data-lucide="plus-circle" class="icon-sm"></i>
+                      <span>Registrar primera sesión</span>
+                    </button>
                   </div>
                 </td>
               </tr>
@@ -542,13 +588,18 @@
     <div class="grid grid-cols-3">
       @if (libros().length === 0) {
         <div class="col-12" style="grid-column: 1 / -1;">
-          <div class="card card-smb p-4 text-center text-muted-custom">
-            <i data-lucide="book-open" class="icon-xl mb-2 mx-auto d-block text-muted-custom"></i>
-            <p class="small mb-3">No tienes libros registrados en tu lista.</p>
-            <div class="flex justify-center gap-2">
+          <div class="card card-smb p-5 text-center text-muted-custom empty-state-box">
+            <div class="empty-state-icon-wrap mx-auto mb-3">
+              <i data-lucide="book-open" class="icon-xl icon-mental"></i>
+            </div>
+            <h3 class="h6 fw-bold text-white mb-2">Nutre tu mente para: {{ objetivoUsuario() }}</h3>
+            <p class="small text-muted-custom mb-3 mx-auto" style="max-width: 480px;">
+              El hábito de la lectura fortalece tu enfoque cognitivo. Agrega un libro que estés leyendo o inicia con lecturas recomendadas de bienestar.
+            </p>
+            <div class="flex justify-center gap-2 flex-wrap">
               <button class="btn btn-sm btn-smb-primary" (click)="toggleFormLibro()">
                 <i data-lucide="plus" class="icon-xs"></i>
-                <span>Registrar lectura</span>
+                <span>Registrar primera lectura</span>
               </button>
               <button class="btn btn-sm btn-smb-secondary" (click)="sembrarLibrosIniciales()">
                 <i data-lucide="sparkles" class="icon-xs"></i>
@@ -690,10 +741,6 @@
               <i data-lucide="shield" class="icon-sm"></i>
               <span>Seguridad</span>
             </button>
-            <button type="button" class="config-nav-item" [class.active]="tabConfig() === 'apariencia'" (click)="setTabConfig('apariencia')">
-              <i data-lucide="palette" class="icon-sm"></i>
-              <span>Apariencia</span>
-            </button>
           </nav>
         </div>
 
@@ -711,7 +758,6 @@
           <h3 class="h6 fw-bold mb-0">
             @if (tabConfig() === 'perfil') { Cuenta y Perfil }
             @if (tabConfig() === 'seguridad') { Seguridad y Contraseña }
-            @if (tabConfig() === 'apariencia') { Preferencias de Apariencia }
           </h3>
           <button type="button" class="btn-close" (click)="cerrarModalConfig()" aria-label="Cerrar ventana">
             <i data-lucide="x" class="icon-sm"></i>
@@ -773,18 +819,24 @@
               </div>
 
               <div class="form-group mb-4">
-                <label for="cfg-objetivo" class="form-label small">
+                <label class="form-label small mb-2">
                   <i data-lucide="target" class="icon-xs text-muted-custom"></i>
                   <span>Objetivo principal de bienestar</span>
                 </label>
-                <select class="form-select" id="cfg-objetivo" name="objetivo"
-                  [ngModel]="cfgObjetivoTipo()" (ngModelChange)="cfgObjetivoTipo.set($event)">
-                  <option value="fuerza">Ganar fuerza y masa muscular</option>
-                  <option value="resistencia">Mejorar resistencia y salud</option>
-                  <option value="lectura">Crear hábito de lectura y enfoque</option>
-                  <option value="integral">Equilibrio integral cuerpo y mente</option>
-                  <option value="otro">Otro (describir mi objetivo)</option>
-                </select>
+                <div class="chips-container mb-2">
+                  @for (chip of chipsObjetivos; track chip) {
+                    <button type="button" class="chip-item" [class.active]="cfgObjetivoTipo() === chip"
+                      (click)="seleccionarChipObjetivo(chip)">
+                      <i data-lucide="check" class="chip-check-icon"></i>
+                      <span>{{ chip }}</span>
+                    </button>
+                  }
+                  <button type="button" class="chip-item" [class.active]="cfgObjetivoTipo() === 'otro'"
+                    (click)="cfgObjetivoTipo.set('otro')">
+                    <i data-lucide="edit-2" class="chip-check-icon"></i>
+                    <span>Personalizado</span>
+                  </button>
+                </div>
 
                 @if (cfgObjetivoTipo() === 'otro') {
                   <div class="step-fade-in mt-2">
@@ -849,55 +901,6 @@
                 </button>
               </div>
             </form>
-          }
-
-          <!-- PESTAÑA 3: Apariencia -->
-          @if (tabConfig() === 'apariencia') {
-            <div class="mb-2">
-              <p class="small text-muted-custom mb-3">Personaliza el tema visual de la aplicación según tu preferencia o momento del día.</p>
-              
-              <div class="grid grid-cols-2 gap-3 mb-2">
-                <button type="button" class="theme-choice-card" [class.active]="themeService.currentTheme() === 'dark'"
-                  (click)="themeService.setTheme('dark'); refreshIcons()">
-                  <div class="theme-choice-preview dark-preview">
-                    <div class="preview-bar"></div>
-                    <div class="preview-content"></div>
-                  </div>
-                  <div class="theme-choice-info">
-                    <div class="flex items-center justify-between mb-1">
-                      <span class="fw-semibold small inline-flex items-center gap-1">
-                        <i data-lucide="moon" class="icon-xs"></i>
-                        <span>Tema Oscuro</span>
-                      </span>
-                      @if (themeService.currentTheme() === 'dark') {
-                        <i data-lucide="check-circle-2" class="icon-xs icon-primario"></i>
-                      }
-                    </div>
-                    <span class="small text-muted-custom d-block">Máximo contraste y menor fatiga visual</span>
-                  </div>
-                </button>
-
-                <button type="button" class="theme-choice-card" [class.active]="themeService.currentTheme() === 'light'"
-                  (click)="themeService.setTheme('light'); refreshIcons()">
-                  <div class="theme-choice-preview light-preview">
-                    <div class="preview-bar"></div>
-                    <div class="preview-content"></div>
-                  </div>
-                  <div class="theme-choice-info">
-                    <div class="flex items-center justify-between mb-1">
-                      <span class="fw-semibold small inline-flex items-center gap-1">
-                        <i data-lucide="sun" class="icon-xs"></i>
-                        <span>Tema Claro</span>
-                      </span>
-                      @if (themeService.currentTheme() === 'light') {
-                        <i data-lucide="check-circle-2" class="icon-xs icon-primario"></i>
-                      }
-                    </div>
-                    <span class="small text-muted-custom d-block">Alta luminosidad y legibilidad diurna</span>
-                  </div>
-                </button>
-              </div>
-            </div>
           }
         </div>
       </section>

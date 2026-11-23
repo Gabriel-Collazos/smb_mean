@@ -1,7 +1,6 @@
-import { Component, AfterViewInit, OnDestroy, inject, signal } from '@angular/core';
+import { Component, AfterViewInit, OnDestroy, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { ThemeService } from '../../core/services/theme.service';
 
 declare const lucide: any;
 
@@ -18,7 +17,6 @@ interface Frase {
   styleUrl: './landing.component.css'
 })
 export class LandingComponent implements AfterViewInit, OnDestroy {
-  readonly themeService = inject(ThemeService);
   readonly mobileMenuOpen = signal<boolean>(false);
 
   readonly quotes: Frase[] = [
@@ -69,10 +67,6 @@ export class LandingComponent implements AfterViewInit, OnDestroy {
     if (this.onVisibilityChange && typeof document !== 'undefined') {
       document.removeEventListener('visibilitychange', this.onVisibilityChange);
     }
-  }
-
-  toggleTheme(): void {
-    this.themeService.toggleTheme();
   }
 
   toggleMobileMenu(): void {

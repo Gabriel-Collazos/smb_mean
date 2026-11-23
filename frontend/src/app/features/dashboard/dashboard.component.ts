@@ -8,7 +8,6 @@ import { AuthService } from '../../core/services/auth.service';
 import { RutinaService } from '../../core/services/rutina.service';
 import { SesionService } from '../../core/services/sesion.service';
 import { LibroService } from '../../core/services/libro.service';
-import { ThemeService } from '../../core/services/theme.service';
 import { Rutina, Ejercicio } from '../../core/models/rutina.model';
 import { Sesion } from '../../core/models/sesion.model';
 import { Libro, EstadoLectura } from '../../core/models/libro.model';
@@ -25,7 +24,6 @@ declare const lucide: any;
 })
 export class DashboardComponent implements OnInit, AfterViewInit {
   readonly authService = inject(AuthService);
-  readonly themeService = inject(ThemeService);
   private readonly rutinaService = inject(RutinaService);
   private readonly sesionService = inject(SesionService);
   private readonly libroService = inject(LibroService);
@@ -46,7 +44,72 @@ export class DashboardComponent implements OnInit, AfterViewInit {
   readonly modalEjercicioOpen = signal<boolean>(false);
   readonly configModalOpen = signal<boolean>(false);
 
-  readonly tabConfig = signal<'perfil' | 'seguridad' | 'apariencia'>('perfil');
+  readonly tabConfig = signal<'perfil' | 'seguridad'>('perfil');
+
+  readonly chipsObjetivos: string[] = [
+    'Manejar el estrés',
+    'Mejorar el sueño',
+    'Crear hábitos saludables',
+    'Enfoque y calma',
+    'Ganar fuerza y masa',
+    'Equilibrio integral'
+  ];
+
+  readonly objetivoUsuario = computed<string>(() => {
+    const user = this.authService.currentUser();
+    const obj = (user?.objetivoPersonal || user?.objetivo || '').trim();
+    return obj || 'Equilibrio integral';
+  });
+
+  readonly guiaObjetivo = computed<{ consejo: string; accion: string; iconoAccion: string; targetSection: 'rutinas' | 'progreso' | 'lecturas' }>(() => {
+    const obj = this.objetivoUsuario().toLowerCase();
+    if (obj.includes('estrés') || obj.includes('estres')) {
+      return {
+        consejo: 'Prioriza sesiones de movilidad consciente y lecturas reflexivas para reducir el cortisol y despejar la mente.',
+        accion: 'Explorar lecturas de calma',
+        iconoAccion: 'book-open',
+        targetSection: 'lecturas'
+      };
+    }
+    if (obj.includes('sueño') || obj.includes('sueno')) {
+      return {
+        consejo: 'Entrena con regularidad y desconecta con un buen libro antes de dormir para optimizar tus ciclos circadianos.',
+        accion: 'Registrar sesión del día',
+        iconoAccion: 'flame',
+        targetSection: 'progreso'
+      };
+    }
+    if (obj.includes('hábito') || obj.includes('habito')) {
+      return {
+        consejo: 'La constancia diaria es tu mejor activo. Completa una acción física y otra cognitiva para afianzar el hábito.',
+        accion: 'Crear nueva rutina',
+        iconoAccion: 'dumbbell',
+        targetSection: 'rutinas'
+      };
+    }
+    if (obj.includes('calma') || obj.includes('enfoque')) {
+      return {
+        consejo: 'Concentra tu energía en la ejecución técnica de tus ejercicios y en lecturas que expandan tu perspectiva.',
+        accion: 'Comenzar entrenamiento',
+        iconoAccion: 'dumbbell',
+        targetSection: 'rutinas'
+      };
+    }
+    if (obj.includes('fuerza') || obj.includes('masa')) {
+      return {
+        consejo: 'Asegura intensidad progresiva en tus series y anota cada entrenamiento para verificar tus avances semanales.',
+        accion: 'Registrar sesión',
+        iconoAccion: 'flame',
+        targetSection: 'progreso'
+      };
+    }
+    return {
+      consejo: 'Integra tu esfuerzo físico con el hábito de la lectura diaria para mantener una mente clara en un cuerpo fuerte.',
+      accion: 'Ver catálogo de lecturas',
+      iconoAccion: 'book-open',
+      targetSection: 'lecturas'
+    };
+  });
 
   readonly perfilFechaNacimiento = signal<string>('');
   readonly maxDate = new Date().toISOString().split('T')[0];
@@ -196,13 +259,17 @@ export class DashboardComponent implements OnInit, AfterViewInit {
     setTimeout(() => this.refreshIcons(), 50);
   }
 
-  toggleTheme(): void {
-    this.themeService.toggleTheme();
-    setTimeout(() => this.refreshIcons(), 50);
-  }
-
   logout(): void {
     this.authService.logout();
+  }
+
+  seleccionarChipObjetivo(chip: string): void {
+    this.cfgObjetivoTipo.set(chip);
+    this.cfgObjetivoPersonalizado.set('');
+  }
+
+  abrirModalConfigConEnfoque(): void {
+    this.abrirModalConfig();
   }
 
   // --- MODAL DE CONFIGURACIÓN ESTILO CLAUDE ---
@@ -217,16 +284,15 @@ export class DashboardComponent implements OnInit, AfterViewInit {
       const fecha = user.fechaNacimiento ? ('' + user.fechaNacimiento).split('T')[0] : '';
       this.perfilFechaNacimiento.set(fecha);
 
-      const objGuardado = (user.objetivo || '').trim();
-      const predefinidos = ['fuerza', 'resistencia', 'lectura', 'integral'];
-      if (predefinidos.includes(objGuardado)) {
+      const objGuardado = (user.objetivoPersonal || user.objetivo || '').trim();
+      if (this.chipsObjetivos.includes(objGuardado)) {
         this.cfgObjetivoTipo.set(objGuardado);
         this.cfgObjetivoPersonalizado.set('');
       } else if (objGuardado) {
         this.cfgObjetivoTipo.set('otro');
         this.cfgObjetivoPersonalizado.set(objGuardado);
       } else {
-        this.cfgObjetivoTipo.set('integral');
+        this.cfgObjetivoTipo.set('Equilibrio integral');
         this.cfgObjetivoPersonalizado.set('');
       }
     }
@@ -262,7 +328,7 @@ export class DashboardComponent implements OnInit, AfterViewInit {
     }
   }
 
-  setTabConfig(tab: 'perfil' | 'seguridad' | 'apariencia'): void {
+  setTabConfig(tab: 'perfil' | 'seguridad'): void {
     this.tabConfig.set(tab);
     setTimeout(() => this.refreshIcons(), 50);
   }
@@ -295,7 +361,7 @@ export class DashboardComponent implements OnInit, AfterViewInit {
     let objetivoFinal = this.cfgObjetivoTipo();
     if (objetivoFinal === 'otro') {
       const custom = this.cfgObjetivoPersonalizado().trim();
-      objetivoFinal = custom || 'Personalizado';
+      objetivoFinal = custom || 'Equilibrio integral';
     }
 
     this.isSavingPerfil.set(true);
@@ -306,7 +372,8 @@ export class DashboardComponent implements OnInit, AfterViewInit {
       correo,
       fechaNacimiento: this.perfilFechaNacimiento() || null,
       peso: pesoValido,
-      objetivo: objetivoFinal
+      objetivo: objetivoFinal,
+      objetivoPersonal: objetivoFinal
     })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({

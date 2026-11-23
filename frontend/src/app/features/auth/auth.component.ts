@@ -4,7 +4,6 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterLink, ActivatedRoute } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthService } from '../../core/services/auth.service';
-import { ThemeService } from '../../core/services/theme.service';
 
 declare const lucide: any;
 
@@ -20,7 +19,6 @@ export class AuthComponent implements OnInit, AfterViewInit {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
-  readonly themeService = inject(ThemeService);
 
   readonly activeTab = signal<'login' | 'registro'>('login');
   readonly pasoRegistro = signal<1 | 2>(1);
@@ -86,10 +84,6 @@ export class AuthComponent implements OnInit, AfterViewInit {
 
   ngAfterViewInit(): void {
     this.refreshIcons();
-  }
-
-  toggleTheme(): void {
-    this.themeService.toggleTheme();
   }
 
   private triggerShake(): void {

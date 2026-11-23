@@ -70,10 +70,6 @@
   transition: background-color 0.35s ease, border-color 0.35s ease, box-shadow 0.35s ease;
 }
 
-:host-context([data-theme="light"]) .landing-nav {
-  box-shadow: 0 4px 30px rgba(0, 0, 0, 0.08);
-}
-
 .landing-nav .nav-container {
   max-width: 1140px;
   margin: 0 auto;
@@ -131,55 +127,10 @@
   color: #ffffff;
 }
 
-:host-context([data-theme="light"]) .landing-nav .nav-link:hover {
-  color: #0f172a;
-}
-
 .nav-right {
   display: flex;
   align-items: center;
   gap: 0.75rem;
-}
-
-.landing-nav .btn-theme-toggle {
-  width: 38px;
-  height: 38px;
-  min-width: 38px;
-  padding: 0;
-  border-radius: 8px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background-color: rgba(255, 255, 255, 0.04);
-  border: 1px solid var(--color-nav-border);
-  color: var(--color-texto-secundario);
-  cursor: pointer;
-  transition: color 0.2s ease, border-color 0.2s ease, background-color 0.2s ease, transform 0.2s ease;
-}
-
-.landing-nav .btn-theme-toggle:hover {
-  color: var(--color-texto);
-  background-color: rgba(255, 255, 255, 0.08);
-  border-color: rgba(255, 255, 255, 0.2);
-  transform: translateY(-1px);
-}
-
-:host-context([data-theme="light"]) .landing-nav .btn-theme-toggle {
-  background-color: rgba(0, 0, 0, 0.04);
-}
-
-:host-context([data-theme="light"]) .landing-nav .btn-theme-toggle:hover {
-  color: #0f172a;
-  background-color: rgba(0, 0, 0, 0.07);
-  border-color: rgba(0, 0, 0, 0.18);
-}
-
-.landing-nav .btn-theme-toggle .theme-toggle-svg {
-  width: 18px;
-  height: 18px;
-  stroke: currentColor;
-  stroke-width: 2;
-  display: block;
 }
 
 .btn-login {
@@ -317,16 +268,6 @@
   z-index: 1;
 }
 
-:host-context([data-theme="light"]) .hero-bg-media {
-  background-image: url('/assets/img/odnof.jpg');
-  filter: blur(2px) contrast(1.08);
-}
-
-:host-context([data-theme="light"]) .hero-bg-overlay {
-  background-color: transparent;
-  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.25) 0%, rgba(248, 250, 252, 0.42) 70%, var(--bg-primary, var(--color-bg, #eaedf1)) 100%);
-}
-
 .hero-glow {
   position: absolute;
   top: -120px;
@@ -338,11 +279,6 @@
   filter: blur(60px);
   pointer-events: none;
   z-index: 2;
-}
-
-:host-context([data-theme="light"]) .hero-glow {
-  background: radial-gradient(circle, rgba(196, 0, 0, 0.15) 0%, rgba(196, 0, 0, 0.04) 40%, transparent 70%);
-  filter: blur(75px);
 }
 
 .hero-container {
@@ -364,11 +300,6 @@
   text-shadow: 0 2px 16px rgba(0, 0, 0, 0.45);
 }
 
-:host-context([data-theme="light"]) .hero-title {
-  color: var(--color-texto);
-  text-shadow: none;
-}
-
 @media (max-width: 600px) {
   .hero-title { font-size: 2.1rem; }
 }
@@ -379,12 +310,6 @@
   line-height: 1.65;
   margin: 0 auto 1.85rem;
   max-width: 630px;
-}
-
-:host-context([data-theme="light"]) .hero-subtitle {
-  color: #1e293b;
-  font-weight: 500;
-  text-shadow: 0 1px 3px rgba(255, 255, 255, 0.7);
 }
 
 .hero-actions {
@@ -450,17 +375,6 @@
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
 }
 
-:host-context([data-theme="light"]) .btn-hero-secondary {
-  background-color: rgba(255, 255, 255, 0.85);
-  color: var(--color-texto) !important;
-  border: 1px solid rgba(0, 0, 0, 0.12);
-}
-
-:host-context([data-theme="light"]) .btn-hero-secondary:hover {
-  background-color: #ffffff;
-  border-color: rgba(0, 0, 0, 0.22);
-}
-
 /* ── 4. SECCIÓN CARACTERÍSTICAS CLAVE ───────────────────── */
 .features-section {
   position: relative;
@@ -499,11 +413,6 @@
   transform: translateY(-4px);
   border-color: rgba(255, 255, 255, 0.18);
   box-shadow: 0 10px 24px -4px rgba(0, 0, 0, 0.45);
-}
-
-:host-context([data-theme="light"]) .feature-item:hover {
-  border-color: rgba(0, 0, 0, 0.18);
-  box-shadow: 0 10px 24px -4px rgba(0, 0, 0, 0.08);
 }
 
 .feature-icon {
@@ -587,11 +496,6 @@
   transform: translateY(-4px);
   border-color: rgba(255, 255, 255, 0.18);
   box-shadow: 0 12px 28px -4px rgba(0, 0, 0, 0.5);
-}
-
-:host-context([data-theme="light"]) .modulo-card:hover {
-  border-color: rgba(0, 0, 0, 0.18);
-  box-shadow: 0 12px 28px -4px rgba(0, 0, 0, 0.09);
 }
 
 .modulo-card.modulo-card-img-left {
@@ -851,11 +755,6 @@
   transform: translateY(-4px);
   border-color: rgba(255, 255, 255, 0.18);
   box-shadow: 0 12px 28px -4px rgba(0, 0, 0, 0.45);
-}
-
-:host-context([data-theme="light"]) .paso-card:hover {
-  border-color: rgba(0, 0, 0, 0.18);
-  box-shadow: 0 12px 28px -4px rgba(0, 0, 0, 0.08);
 }
 
 .paso-numero {
