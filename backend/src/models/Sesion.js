@@ -32,4 +32,6 @@ const sesionSchema = new mongoose.Schema(
   }
 );
 
+sesionSchema.index({ userId: 1, fecha: -1 });
+
 module.exports = mongoose.model('Sesion', sesionSchema);

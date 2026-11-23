@@ -1,78 +1,61 @@
-const mongoose = require('mongoose');
 const Libro = require('../models/Libro');
 
-// @desc    Obtener todos los libros del usuario
+// @desc    Obtener todos los libros del usuario (optimizado con .lean())
 // @route   GET /api/libros
 // @access  Privado
-const getLibros = async (req, res) => {
+const getLibros = async (req, res, next) => {
   try {
-    const libros = await Libro.find({ userId: req.usuario._id }).sort({ createdAt: -1 });
+    const libros = await Libro.find({ userId: req.usuario._id })
+      .sort({ createdAt: -1 })
+      .lean();
     res.json(libros);
   } catch (error) {
-    console.error('[Error getLibros]:', error.message);
-    res.status(500).json({ mensaje: 'Error al obtener libros' });
+    next(error);
   }
 };
 
-// @desc    Obtener un libro por ID
+// @desc    Obtener un libro por ID (optimizado con .lean())
 // @route   GET /api/libros/:id
 // @access  Privado
-const getLibroById = async (req, res) => {
+const getLibroById = async (req, res, next) => {
   try {
-    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
-      return res.status(400).json({ mensaje: 'Formato de ID de libro no válido' });
-    }
-
-    const libro = await Libro.findOne({ _id: req.params.id, userId: req.usuario._id });
+    const libro = await Libro.findOne({ _id: req.params.id, userId: req.usuario._id }).lean();
     if (!libro) {
       return res.status(404).json({ mensaje: 'Libro no encontrado' });
     }
     res.json(libro);
   } catch (error) {
-    console.error('[Error getLibroById]:', error.message);
-    if (error.name === 'CastError') {
-      return res.status(400).json({ mensaje: 'Formato de ID no válido' });
-    }
-    res.status(500).json({ mensaje: 'Error al buscar libro' });
+    next(error);
   }
 };
 
 // @desc    Crear un nuevo libro
 // @route   POST /api/libros
 // @access  Privado
-const createLibro = async (req, res) => {
+const createLibro = async (req, res, next) => {
   try {
     const { titulo, autor, categoria, descripcion, estado } = req.body;
 
-    if (!titulo || !titulo.trim()) {
-      return res.status(400).json({ mensaje: 'El título del libro es obligatorio' });
-    }
-
     const nuevoLibro = await Libro.create({
       userId: req.usuario._id,
-      titulo,
-      autor: autor || '',
-      categoria: categoria || '',
-      descripcion: descripcion || '',
+      titulo: titulo.trim(),
+      autor: autor ? autor.trim() : '',
+      categoria: categoria ? categoria.trim() : '',
+      descripcion: descripcion ? descripcion.trim() : '',
       estado: estado && ['pendiente', 'leyendo', 'terminado'].includes(estado) ? estado : 'pendiente'
     });
 
     res.status(201).json(nuevoLibro);
   } catch (error) {
-    console.error('[Error createLibro]:', error.message);
-    res.status(500).json({ mensaje: 'Error al registrar libro' });
+    next(error);
   }
 };
 
 // @desc    Actualizar un libro (datos o estado)
 // @route   PUT /api/libros/:id
 // @access  Privado
-const updateLibro = async (req, res) => {
+const updateLibro = async (req, res, next) => {
   try {
-    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
-      return res.status(400).json({ mensaje: 'Formato de ID de libro no válido' });
-    }
-
     const libro = await Libro.findOne({ _id: req.params.id, userId: req.usuario._id });
 
     if (!libro) {
@@ -81,10 +64,10 @@ const updateLibro = async (req, res) => {
 
     const { titulo, autor, categoria, descripcion, estado } = req.body;
 
-    if (titulo !== undefined) libro.titulo = titulo;
-    if (autor !== undefined) libro.autor = autor;
-    if (categoria !== undefined) libro.categoria = categoria;
-    if (descripcion !== undefined) libro.descripcion = descripcion;
+    if (titulo !== undefined) libro.titulo = titulo.trim();
+    if (autor !== undefined) libro.autor = autor.trim();
+    if (categoria !== undefined) libro.categoria = categoria.trim();
+    if (descripcion !== undefined) libro.descripcion = descripcion.trim();
     if (estado !== undefined && ['pendiente', 'leyendo', 'terminado'].includes(estado)) {
       libro.estado = estado;
     }
@@ -92,23 +75,15 @@ const updateLibro = async (req, res) => {
     const libroActualizado = await libro.save();
     res.json(libroActualizado);
   } catch (error) {
-    console.error('[Error updateLibro]:', error.message);
-    if (error.name === 'CastError') {
-      return res.status(400).json({ mensaje: 'Formato de ID no válido' });
-    }
-    res.status(500).json({ mensaje: 'Error al actualizar libro' });
+    next(error);
   }
 };
 
 // @desc    Eliminar un libro
 // @route   DELETE /api/libros/:id
 // @access  Privado
-const deleteLibro = async (req, res) => {
+const deleteLibro = async (req, res, next) => {
   try {
-    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
-      return res.status(400).json({ mensaje: 'Formato de ID de libro no válido' });
-    }
-
     const libro = await Libro.findOneAndDelete({ _id: req.params.id, userId: req.usuario._id });
 
     if (!libro) {
@@ -117,11 +92,7 @@ const deleteLibro = async (req, res) => {
 
     res.json({ mensaje: 'Libro eliminado correctamente', id: req.params.id });
   } catch (error) {
-    console.error('[Error deleteLibro]:', error.message);
-    if (error.name === 'CastError') {
-      return res.status(400).json({ mensaje: 'Formato de ID no válido' });
-    }
-    res.status(500).json({ mensaje: 'Error al eliminar libro' });
+    next(error);
   }
 };
 

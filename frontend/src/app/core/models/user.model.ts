@@ -7,6 +7,7 @@ export interface Usuario {
   fechaNacimiento?: string | null;
   peso?: number | null;
   objetivo?: ObjetivoBienestar;
+  objetivoPersonal?: string;
   createdAt?: string;
   updatedAt?: string;
 }

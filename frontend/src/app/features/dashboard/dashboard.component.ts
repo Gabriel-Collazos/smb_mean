@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink, ActivatedRoute } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { forkJoin } from 'rxjs';
 import { AuthService } from '../../core/services/auth.service';
 import { RutinaService } from '../../core/services/rutina.service';
 import { SesionService } from '../../core/services/sesion.service';
@@ -33,6 +34,7 @@ export class DashboardComponent implements OnInit, AfterViewInit {
 
   readonly activeSection = signal<'inicio' | 'rutinas' | 'progreso' | 'lecturas'>('inicio');
   readonly mobileNavOpen = signal<boolean>(false);
+  readonly isInitialLoading = signal<boolean>(true);
 
   readonly rutinas = signal<Rutina[]>([]);
   readonly sesiones = signal<Sesion[]>([]);
@@ -375,44 +377,40 @@ export class DashboardComponent implements OnInit, AfterViewInit {
   }
 
   cargarDatos(): void {
-    this.rutinaService.getRutinas()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (data) => {
-          this.rutinas.set(data);
-          setTimeout(() => this.refreshIcons(), 50);
-        }
-      });
+    this.isInitialLoading.set(true);
 
-    this.sesionService.getSesiones()
+    forkJoin({
+      rutinas: this.rutinaService.getRutinas(),
+      sesiones: this.sesionService.getSesiones(),
+      libros: this.libroService.getLibros()
+    })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (data) => {
-          this.sesiones.set(data);
-          setTimeout(() => this.refreshIcons(), 50);
-        }
-      });
+        next: ({ rutinas, sesiones, libros }) => {
+          this.rutinas.set(rutinas || []);
+          this.sesiones.set(sesiones || []);
 
-    this.libroService.getLibros()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (data) => {
           const userId = this.authService.currentUser()?._id;
           const seedKey = userId ? `smb_seed_libros_${userId}` : 'smb_seed_libros';
           const yaSembrado = localStorage.getItem(seedKey);
 
-          if (data && data.length > 0) {
-            this.libros.set(data);
+          if (libros && libros.length > 0) {
+            this.libros.set(libros);
             localStorage.setItem(seedKey, 'true');
-            setTimeout(() => this.refreshIcons(), 50);
           } else if (!yaSembrado) {
             // Cuentas nuevas sin libros registrados reciben la colección inicial una sola vez
             this.sembrarLibrosIniciales();
           } else {
             // El usuario ya tuvo la colección y deliberadamente la vació
             this.libros.set([]);
-            setTimeout(() => this.refreshIcons(), 50);
           }
+
+          this.isInitialLoading.set(false);
+          setTimeout(() => this.refreshIcons(), 50);
+        },
+        error: () => {
+          this.isInitialLoading.set(false);
+          setTimeout(() => this.refreshIcons(), 50);
         }
       });
   }

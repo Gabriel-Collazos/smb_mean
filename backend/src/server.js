@@ -1,9 +1,26 @@
 require('dotenv').config();
+
+// Validación preventiva de variables de entorno críticas al arranque
+const variablesRequeridas = ['MONGO_URI', 'JWT_SECRET'];
+const variablesFaltantes = variablesRequeridas.filter(
+  (v) => !process.env[v] || !process.env[v].trim()
+);
+
+if (variablesFaltantes.length > 0) {
+  console.error('\n============================================================');
+  console.error('[Error Crítico de Inicialización] Faltan variables de entorno obligatorias:');
+  variablesFaltantes.forEach((v) => console.error(`  - ${v}`));
+  console.error('Por favor configúralas en tu archivo .env o en las variables de tu proveedor.');
+  console.error('============================================================\n');
+  process.exit(1);
+}
+
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 const conectarDB = require('./config/db');
+const mongoSanitize = require('./middleware/mongoSanitize');
 
 // Rutas
 const authRoutes = require('./routes/authRoutes');
@@ -81,9 +98,12 @@ app.use(
   })
 );
 
-// Middlewares para parseo de JSON y formularios
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+// Middlewares para parseo de JSON y formularios con límite de carga
+app.use(express.json({ limit: '1mb' }));
+app.use(express.urlencoded({ extended: true, limit: '1mb' }));
+
+// Protección frente a inyecciones NoSQL ($gt, $ne, etc.)
+app.use(mongoSanitize);
 
 // Ruta de estado / bienvenida
 app.get('/', (req, res) => {
@@ -106,15 +126,37 @@ app.use((req, res) => {
   res.status(404).json({ mensaje: `Ruta no encontrada: ${req.originalUrl}` });
 });
 
-// Middleware global de manejo de errores
+// Middleware global de manejo centralizado de errores
 app.use((err, req, res, next) => {
+  const statusCode = err.statusCode || err.status || 500;
+
   if (process.env.NODE_ENV !== 'production') {
-    console.error('[Error de Servidor]:', err.stack);
+    console.error(`[Error de Servidor ${statusCode}] [${req.method} ${req.originalUrl}]:`, err.stack || err);
   } else {
-    console.error('[Error de Servidor]:', err.message);
+    console.error(`[Error de Servidor ${statusCode}] [${req.method} ${req.originalUrl}]:`, err.message);
   }
-  res.status(err.status || 500).json({
-    mensaje: err.message || 'Error interno del servidor'
+
+  // Manejo de errores específicos de Mongoose / CORS
+  if (err.name === 'CastError') {
+    return res.status(400).json({ mensaje: 'Formato de identificador no válido' });
+  }
+
+  if (err.name === 'ValidationError') {
+    const mensajes = Object.values(err.errors || {}).map((e) => e.message);
+    return res.status(400).json({ mensaje: 'Error de validación', errores: mensajes });
+  }
+
+  if (err.message === 'No permitido por la política CORS') {
+    return res.status(403).json({ mensaje: 'Acceso denegado por política CORS' });
+  }
+
+  const mensajeRespuesta =
+    statusCode === 500 && process.env.NODE_ENV === 'production'
+      ? 'Error interno del servidor'
+      : err.message || 'Error interno del servidor';
+
+  res.status(statusCode).json({
+    mensaje: mensajeRespuesta
   });
 });
 

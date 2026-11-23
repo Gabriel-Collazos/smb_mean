@@ -710,3 +710,81 @@ svg.lucide, i[data-lucide] {
   background: radial-gradient(circle, rgba(196, 0, 0, 0.12) 0%, rgba(196, 0, 0, 0.03) 40%, transparent 70%) !important;
   filter: blur(75px) !important;
 }
+
+/* ==========================================================================
+   19. Fondos Dinámicos de Autenticación
+   ========================================================================== */
+:root {
+  --auth-bg-dark: url('/assets/img/authdark.jpg');
+  --auth-bg-light: url('/assets/img/authclaro.jpg');
+}
+
+/* ==========================================================================
+   20. Skeleton Loaders con efecto Shimmer a 60 FPS
+   ========================================================================== */
+.skeleton-shimmer {
+  position: relative;
+  overflow: hidden;
+  background-color: rgba(255, 255, 255, 0.06);
+  border-radius: var(--radius-sm);
+}
+
+[data-theme="light"] .skeleton-shimmer {
+  background-color: rgba(0, 0, 0, 0.07);
+}
+
+.skeleton-shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translate3d(-100%, 0, 0);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.09) 50%,
+    transparent 100%
+  );
+  animation: shimmerAnim 1.4s infinite cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform;
+}
+
+[data-theme="light"] .skeleton-shimmer::after {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.65) 50%,
+    transparent 100%
+  );
+}
+
+@keyframes shimmerAnim {
+  0% { transform: translate3d(-100%, 0, 0); }
+  100% { transform: translate3d(100%, 0, 0); }
+}
+
+.skeleton-text {
+  height: 14px;
+  margin-bottom: 8px;
+  border-radius: 4px;
+}
+.skeleton-title {
+  height: 24px;
+  width: 55%;
+  margin-bottom: 14px;
+  border-radius: 6px;
+}
+.skeleton-card {
+  min-height: 100px;
+  border-radius: var(--radius-md);
+  margin-bottom: 1rem;
+}
+.skeleton-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+.skeleton-button {
+  height: 40px;
+  width: 140px;
+  border-radius: var(--radius-md);
+}

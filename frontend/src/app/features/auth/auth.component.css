@@ -1,37 +1,222 @@
+/* ── 1. WRAPPER CON FONDO DINÁMICO CLARO/OSCURO A 60 FPS ───────────── */
 .auth-wrapper {
   min-height: 100vh;
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 1.5rem;
-  background: radial-gradient(circle at 50% 30%, var(--color-card) 0%, var(--color-bg) 100%);
-  transition: background-color 0.25s ease;
+  background-image: var(--auth-bg-dark);
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  transition: background-image 0.4s ease;
+  overflow-x: hidden;
 }
 
+:host-context([data-theme="light"]) .auth-wrapper {
+  background-image: var(--auth-bg-light);
+}
+
+/* Overlay semitransparente para contraste y legibilidad */
+.auth-bg-overlay {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 35%, rgba(13, 13, 15, 0.72) 0%, rgba(8, 8, 10, 0.9) 100%);
+  pointer-events: none;
+  z-index: 0;
+  transition: background 0.35s ease;
+}
+
+:host-context([data-theme="light"]) .auth-bg-overlay {
+  background: radial-gradient(circle at 50% 35%, rgba(255, 255, 255, 0.45) 0%, rgba(234, 237, 241, 0.76) 100%);
+}
+
+/* ── 2. BARRA SUPERIOR DISCRETA CON BOTÓN DE TEMA ──────────────────────── */
+.auth-top-bar {
+  position: absolute;
+  top: 1.25rem;
+  right: 1.5rem;
+  z-index: 10;
+}
+
+.auth-theme-toggle {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background-color: rgba(23, 23, 26, 0.75);
+  border: 1px solid var(--color-card-border);
+  color: var(--color-texto);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+              background-color 0.2s ease,
+              border-color 0.2s ease,
+              color 0.2s ease;
+}
+
+:host-context([data-theme="light"]) .auth-theme-toggle {
+  background-color: rgba(255, 255, 255, 0.85);
+  border-color: rgba(0, 0, 0, 0.12);
+  color: #181d24;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.auth-theme-toggle:hover {
+  transform: scale(1.08) rotate(15deg);
+  color: var(--color-primario);
+  border-color: var(--color-primario-border);
+}
+
+.auth-theme-toggle svg {
+  width: 18px;
+  height: 18px;
+  stroke: currentColor;
+  stroke-width: 2;
+  display: block;
+}
+
+/* ── 3. TARJETA PRINCIPAL CON BACKDROP Y EFECTO SHAKE ──────────────────── */
 .auth-card {
+  position: relative;
+  z-index: 1;
   width: 100%;
-  max-width: 440px;
-  background-color: var(--color-card);
+  max-width: 460px;
+  background-color: rgba(23, 23, 26, 0.88);
   border: 1px solid var(--color-card-border);
   color: var(--color-texto);
   padding: 2.25rem;
-  border-radius: 16px;
-  box-shadow: var(--shadow-card);
-  backdrop-filter: blur(16px);
-  transition: background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+  border-radius: 20px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55), 0 1px 3px rgba(255, 255, 255, 0.05);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  transition: background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+  will-change: transform;
 }
 
 :host-context([data-theme="light"]) .auth-card {
+  background-color: rgba(255, 255, 255, 0.94);
   border-color: rgba(0, 0, 0, 0.1);
-  box-shadow: 0 10px 25px -4px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.12), 0 1px 2px rgba(0, 0, 0, 0.05);
+  color: #181d24;
 }
 
+/* Animación sutil de vibración (shake) ante error */
+.auth-card-shake {
+  animation: authShake 0.45s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+@keyframes authShake {
+  10%, 90% { transform: translate3d(-2px, 0, 0); }
+  20%, 80% { transform: translate3d(4px, 0, 0); }
+  30%, 50%, 70% { transform: translate3d(-5px, 0, 0); }
+  40%, 60% { transform: translate3d(5px, 0, 0); }
+}
+
+/* ── 4. TRANSICIONES FLUIDAS A 60 FPS (SLIDE + FADE) ────────────────────── */
+.auth-panel-anim {
+  animation: panelSlideFade 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: opacity, transform;
+}
+
+@keyframes panelSlideFade {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.step-fade-in {
+  animation: stepFadeIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes stepFadeIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.alert-anim {
+  animation: alertFadeIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes alertFadeIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* ── 5. NAVEGACIÓN ENTRE TABS (LOGIN / REGISTRO) ────────────────────────── */
+.tabs-nav {
+  display: flex;
+  gap: 0.5rem;
+  background-color: var(--color-secundario);
+  padding: 0.35rem;
+  border-radius: var(--radius-md);
+  margin-bottom: 1.5rem;
+  border: 1px solid var(--color-card-border);
+}
+
+.tab-btn {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.6rem 1rem;
+  font-size: 0.925rem;
+  font-weight: 600;
+  color: var(--color-texto-secundario);
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.tab-btn:hover {
+  color: var(--color-texto);
+}
+
+.tab-btn.active {
+  background-color: var(--color-card);
+  color: var(--color-texto);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+
+:host-context([data-theme="light"]) .tab-btn.active {
+  background-color: #ffffff;
+  color: var(--color-texto);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+/* ── 6. CAMPOS DE FORMULARIO Y PASSWORD ────────────────────────────────── */
 .auth-card .form-label {
   color: var(--color-texto);
   font-weight: 500;
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
+  font-size: 0.9rem;
 }
 
 .auth-card .btn-toggle-password {
@@ -54,23 +239,111 @@
   color: var(--color-texto);
 }
 
-/* Enlace a la Landing en Header */
-.brand-link {
+/* Indicador visual de fortaleza de contraseña */
+.pwd-strength-container {
+  padding: 0.4rem 0.1rem 0.1rem;
+}
+
+.pwd-strength-bar {
+  width: 100%;
+  height: 4px;
+  background-color: rgba(255, 255, 255, 0.1);
+  border-radius: 9999px;
+  overflow: hidden;
+  margin-bottom: 0.35rem;
+}
+
+:host-context([data-theme="light"]) .pwd-strength-bar {
+  background-color: rgba(0, 0, 0, 0.08);
+}
+
+.pwd-strength-fill {
+  height: 100%;
+  border-radius: 9999px;
+  transition: width 0.35s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.35s ease;
+  will-change: width, background-color;
+}
+
+.pwd-strength-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.75rem;
+}
+
+.pwd-strength-text strong {
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.pwd-strength-hint {
+  font-size: 0.725rem;
+}
+
+/* ── 7. CHIPS RÁPIDOS PARA OBJETIVO PERSONAL ───────────────────────────── */
+.chips-container {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.chip-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem 0.85rem;
+  font-size: 0.825rem;
+  font-weight: 500;
+  color: var(--color-texto-secundario);
+  background-color: var(--color-secundario);
+  border: 1px solid var(--color-card-border);
+  border-radius: 9999px;
   cursor: pointer;
-  transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.2s ease;
+  user-select: none;
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+              background-color 0.2s ease,
+              border-color 0.2s ease,
+              color 0.2s ease,
+              box-shadow 0.2s ease;
 }
 
-.brand-link:hover {
-  transform: translateY(-2px);
-  opacity: 0.9;
+.chip-item:hover:not(:disabled) {
+  transform: translateY(-1px);
+  color: var(--color-texto);
+  border-color: rgba(255, 255, 255, 0.2);
 }
 
-.brand-title {
+:host-context([data-theme="light"]) .chip-item:hover:not(:disabled) {
+  border-color: rgba(0, 0, 0, 0.2);
+}
+
+.chip-item.active {
+  background-color: var(--color-primario-light);
+  border-color: var(--color-primario);
   color: var(--color-primario);
-  letter-spacing: 0.5px;
+  font-weight: 600;
+  box-shadow: 0 2px 8px rgba(224, 36, 36, 0.2);
 }
 
-/* Botones principales contenidos y centrados */
+.chip-check-icon {
+  width: 13px;
+  height: 13px;
+  opacity: 0;
+  transform: scale(0.5);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.chip-item.active .chip-check-icon {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.chip-custom-trigger {
+  border-style: dashed;
+}
+
+/* ── 8. BOTONES DE ACCIÓN Y ESTADOS DE CARGA (SPINNER) ─────────────────── */
 .btn-auth-action {
   min-width: 180px;
   width: auto;
@@ -78,12 +351,11 @@
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  padding: 0.65rem 1.5rem;
+  padding: 0.65rem 1.6rem;
   margin: 0 auto;
   white-space: nowrap;
 }
 
-/* Fila equilibrada de botones en Paso 2 */
 .auth-buttons-row {
   display: flex;
   align-items: center;
@@ -106,7 +378,23 @@
   min-width: 0;
 }
 
-/* Indicador de pasos del registro */
+/* Spinner sutil a 60fps */
+.auth-spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  border-top-color: #ffffff;
+  border-radius: 50%;
+  animation: spin 0.65s linear infinite;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Indicador de pasos */
 .step-indicator-wrapper {
   display: flex;
   justify-content: center;
@@ -131,6 +419,7 @@
   color: var(--color-texto-secundario);
   padding: 0.25rem 0.65rem;
   border-radius: 9999px;
+  cursor: pointer;
   transition: all 0.2s ease;
 }
 
@@ -145,18 +434,17 @@
   background: var(--color-card-border);
 }
 
-/* Transición suave entre pasos */
-.step-fade-in {
-  animation: stepFadeIn 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+.brand-link {
+  cursor: pointer;
+  transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.2s ease;
 }
 
-@keyframes stepFadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+.brand-link:hover {
+  transform: translateY(-2px);
+  opacity: 0.9;
+}
+
+.brand-title {
+  color: var(--color-primario);
+  letter-spacing: 0.5px;
 }

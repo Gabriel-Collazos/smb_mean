@@ -11,22 +11,9 @@ const generarToken = (id) => {
 // @desc    Registrar nuevo usuario
 // @route   POST /api/auth/registro
 // @access  Público
-const registro = async (req, res) => {
+const registro = async (req, res, next) => {
   try {
-    const { nombre, correo, password, fechaNacimiento, peso, objetivo } = req.body;
-
-    if (!nombre || !correo || !password) {
-      return res.status(400).json({ mensaje: 'Por favor completa todos los campos requeridos' });
-    }
-
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(correo.trim())) {
-      return res.status(400).json({ mensaje: 'Por favor ingresa un correo electrónico válido' });
-    }
-
-    if (password.length < 6) {
-      return res.status(400).json({ mensaje: 'La contraseña debe tener al menos 6 caracteres' });
-    }
+    const { nombre, correo, password, fechaNacimiento, objetivoPersonal, objetivo } = req.body;
 
     // Verificar si el usuario ya existe
     const usuarioExiste = await User.findOne({ correo: correo.toLowerCase() });
@@ -34,25 +21,25 @@ const registro = async (req, res) => {
       return res.status(400).json({ mensaje: 'Ya existe una cuenta con ese correo electrónico' });
     }
 
+    // Objetivo personal con valor por defecto si viene vacío
+    const objetivoLimpio = (objetivoPersonal || objetivo || 'Crear hábitos saludables')
+      .toString()
+      .trim()
+      .substring(0, 120);
+
     const nuevoUserData = {
       nombre: nombre.trim(),
       correo: correo.toLowerCase().trim(),
-      password
+      password,
+      objetivoPersonal: objetivoLimpio,
+      objetivo: objetivoLimpio
     };
 
     if (fechaNacimiento) {
       nuevoUserData.fechaNacimiento = new Date(fechaNacimiento);
     }
 
-    if (peso !== undefined && peso !== null && peso !== '' && !isNaN(Number(peso))) {
-      nuevoUserData.peso = Number(peso);
-    }
-
-    if (objetivo !== undefined && objetivo !== null) {
-      nuevoUserData.objetivo = typeof objetivo === 'string' ? objetivo.trim().substring(0, 120) : '';
-    }
-
-    // Crear usuario
+    // Crear usuario (sin peso en el flujo de registro)
     const usuario = await User.create(nuevoUserData);
 
     if (usuario) {
@@ -63,29 +50,24 @@ const registro = async (req, res) => {
           nombre: usuario.nombre,
           correo: usuario.correo,
           fechaNacimiento: usuario.fechaNacimiento,
-          peso: usuario.peso,
-          objetivo: usuario.objetivo
+          objetivoPersonal: usuario.objetivoPersonal || usuario.objetivo,
+          objetivo: usuario.objetivo || usuario.objetivoPersonal
         }
       });
     } else {
       res.status(400).json({ mensaje: 'Datos de usuario inválidos' });
     }
   } catch (error) {
-    console.error('[Error en registro]:', error.message);
-    res.status(500).json({ mensaje: 'Error interno del servidor al registrar usuario' });
+    next(error);
   }
 };
 
 // @desc    Iniciar sesión (Login)
 // @route   POST /api/auth/login
 // @access  Público
-const login = async (req, res) => {
+const login = async (req, res, next) => {
   try {
     const { correo, password } = req.body;
-
-    if (!correo || !password) {
-      return res.status(400).json({ mensaje: 'Por favor ingresa correo y contraseña' });
-    }
 
     // Buscar usuario por correo
     const usuario = await User.findOne({ correo: correo.toLowerCase() });
@@ -100,42 +82,43 @@ const login = async (req, res) => {
           correo: usuario.correo,
           fechaNacimiento: usuario.fechaNacimiento,
           peso: usuario.peso,
-          objetivo: usuario.objetivo
+          objetivoPersonal: usuario.objetivoPersonal || usuario.objetivo,
+          objetivo: usuario.objetivo || usuario.objetivoPersonal
         }
       });
     } else {
       res.status(401).json({ mensaje: 'Credenciales inválidas: correo o contraseña incorrectos' });
     }
   } catch (error) {
-    console.error('[Error en login]:', error.message);
-    res.status(500).json({ mensaje: 'Error interno del servidor al iniciar sesión' });
+    next(error);
   }
 };
 
-// @desc    Obtener datos del usuario autenticado
+// @desc    Obtener datos del usuario autenticado (optimizado con .lean())
 // @route   GET /api/auth/me
 // @access  Privado (requiere JWT)
-const getMe = async (req, res) => {
+const getMe = async (req, res, next) => {
   try {
-    const usuario = await User.findById(req.usuario._id).select('-password');
+    const usuario = await User.findById(req.usuario._id)
+      .select('-password')
+      .lean();
     res.json(usuario);
   } catch (error) {
-    console.error('[Error en getMe]:', error.message);
-    res.status(500).json({ mensaje: 'Error al obtener información del usuario' });
+    next(error);
   }
 };
 
 // @desc    Actualizar perfil del usuario
 // @route   PUT /api/auth/perfil
 // @access  Privado (requiere JWT)
-const actualizarPerfil = async (req, res) => {
+const actualizarPerfil = async (req, res, next) => {
   try {
     const usuario = await User.findById(req.usuario._id);
     if (!usuario) {
       return res.status(404).json({ mensaje: 'Usuario no encontrado' });
     }
 
-    const { nombre, correo, email, fechaNacimiento, peso, objetivo } = req.body;
+    const { nombre, correo, email, fechaNacimiento, peso, objetivo, objetivoPersonal } = req.body;
     const nuevoCorreo = (correo || email)?.toLowerCase().trim();
 
     // Validar cambio de correo si se proporciona
@@ -165,8 +148,10 @@ const actualizarPerfil = async (req, res) => {
       usuario.peso = !isNaN(pesoNum) && peso !== '' && peso !== null ? pesoNum : null;
     }
 
-    if (objetivo !== undefined) {
-      usuario.objetivo = typeof objetivo === 'string' ? objetivo.trim().substring(0, 120) : '';
+    if (objetivoPersonal !== undefined || objetivo !== undefined) {
+      const objValor = (objetivoPersonal || objetivo || '').toString().trim().substring(0, 120);
+      usuario.objetivoPersonal = objValor;
+      usuario.objetivo = objValor;
     }
 
     const usuarioActualizado = await usuario.save();
@@ -179,29 +164,21 @@ const actualizarPerfil = async (req, res) => {
         correo: usuarioActualizado.correo,
         fechaNacimiento: usuarioActualizado.fechaNacimiento,
         peso: usuarioActualizado.peso,
-        objetivo: usuarioActualizado.objetivo
+        objetivoPersonal: usuarioActualizado.objetivoPersonal || usuarioActualizado.objetivo,
+        objetivo: usuarioActualizado.objetivo || usuarioActualizado.objetivoPersonal
       }
     });
   } catch (error) {
-    console.error('[Error en actualizarPerfil]:', error.message);
-    res.status(500).json({ mensaje: 'Error al actualizar perfil de usuario' });
+    next(error);
   }
 };
 
 // @desc    Actualizar contraseña del usuario
 // @route   PUT /api/auth/password
 // @access  Privado (requiere JWT)
-const actualizarPassword = async (req, res) => {
+const actualizarPassword = async (req, res, next) => {
   try {
     const { passwordActual, passwordNueva } = req.body;
-
-    if (!passwordActual || !passwordNueva) {
-      return res.status(400).json({ mensaje: 'Debes proporcionar la contraseña actual y la nueva contraseña' });
-    }
-
-    if (passwordNueva.length < 6) {
-      return res.status(400).json({ mensaje: 'La nueva contraseña debe tener al menos 6 caracteres' });
-    }
 
     const usuario = await User.findById(req.usuario._id);
     if (!usuario) {
@@ -218,8 +195,7 @@ const actualizarPassword = async (req, res) => {
 
     res.json({ mensaje: 'Contraseña actualizada correctamente' });
   } catch (error) {
-    console.error('[Error en actualizarPassword]:', error.message);
-    res.status(500).json({ mensaje: 'Error al actualizar contraseña' });
+    next(error);
   }
 };
 

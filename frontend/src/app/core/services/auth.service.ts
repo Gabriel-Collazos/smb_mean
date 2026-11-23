@@ -50,6 +50,7 @@ export class AuthService {
     password: string;
     fechaNacimiento?: string | null;
     peso?: number | null;
+    objetivoPersonal?: string;
     objetivo?: string;
   }): Observable<AuthResponse> {
     return this.http.post<AuthResponse>(`${this.apiUrl}/registro`, datos);

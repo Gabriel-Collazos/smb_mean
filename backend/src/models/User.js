@@ -29,11 +29,17 @@ const userSchema = new mongoose.Schema(
       type: Number,
       default: null
     },
+    objetivoPersonal: {
+      type: String,
+      trim: true,
+      maxlength: [120, 'El objetivo personal no puede exceder los 120 caracteres'],
+      default: 'Crear hábitos saludables'
+    },
     objetivo: {
       type: String,
       trim: true,
       maxlength: [120, 'El objetivo no puede exceder los 120 caracteres'],
-      default: 'integral'
+      default: 'Crear hábitos saludables'
     }
   },
   {

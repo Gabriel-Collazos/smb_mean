@@ -58,6 +58,26 @@
 <!-- Contenido principal -->
 <main class="container py-4">
 
+  <!-- Skeleton Loader de precarga inicial con shimmer a 60 FPS -->
+  @if (isInitialLoading()) {
+    <div class="dashboard-skeleton-view" aria-busy="true" aria-label="Cargando panel...">
+      <div class="mb-4">
+        <div class="skeleton-shimmer skeleton-title" style="width: 240px; height: 32px;"></div>
+        <div class="skeleton-shimmer skeleton-text" style="width: 380px;"></div>
+      </div>
+      <div class="grid grid-cols-3 mb-4 gap-4">
+        <div class="skeleton-shimmer skeleton-card p-4" style="height: 150px;"></div>
+        <div class="skeleton-shimmer skeleton-card p-4" style="height: 150px;"></div>
+        <div class="skeleton-shimmer skeleton-card p-4" style="height: 150px;"></div>
+      </div>
+      <div class="skeleton-shimmer skeleton-card p-4 mb-4" style="height: 110px;"></div>
+      <div class="grid grid-cols-2 gap-4">
+        <div class="skeleton-shimmer skeleton-card p-4" style="height: 240px;"></div>
+        <div class="skeleton-shimmer skeleton-card p-4" style="height: 240px;"></div>
+      </div>
+    </div>
+  } @else {
+
   <!-- SECCIÓN 1: INICIO / DASHBOARD -->
   <section id="sec-inicio" class="app-section" [class.active]="activeSection() === 'inicio'">
     <div class="mb-4">
@@ -583,6 +603,7 @@
       }
     </div>
   </section>
+  }
 
 </main>
 

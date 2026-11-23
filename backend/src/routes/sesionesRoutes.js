@@ -7,15 +7,17 @@ const {
   deleteSesion
 } = require('../controllers/sesionesController');
 const { protegerRuta } = require('../middleware/authMiddleware');
+const { validarSesion, validarObjectId } = require('../middleware/validator');
 
 // Todas las rutas de sesiones requieren autenticación JWT
 router.use(protegerRuta);
 
 router.route('/')
   .get(getSesiones)
-  .post(createSesion);
+  .post(validarSesion, createSesion);
 
 router.route('/:id')
+  .all(validarObjectId)
   .get(getSesionById)
   .delete(deleteSesion);
 

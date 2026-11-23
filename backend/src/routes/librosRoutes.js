@@ -8,17 +8,19 @@ const {
   deleteLibro
 } = require('../controllers/librosController');
 const { protegerRuta } = require('../middleware/authMiddleware');
+const { validarLibro, validarObjectId } = require('../middleware/validator');
 
 // Todas las rutas de libros requieren autenticación JWT
 router.use(protegerRuta);
 
 router.route('/')
   .get(getLibros)
-  .post(createLibro);
+  .post(validarLibro, createLibro);
 
 router.route('/:id')
+  .all(validarObjectId)
   .get(getLibroById)
-  .put(updateLibro)
+  .put(validarLibro, updateLibro)
   .delete(deleteLibro);
 
 module.exports = router;

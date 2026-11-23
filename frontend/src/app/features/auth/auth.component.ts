@@ -1,10 +1,10 @@
-import { Component, AfterViewInit, OnInit, inject, signal, DestroyRef } from '@angular/core';
+import { Component, AfterViewInit, OnInit, inject, signal, computed, DestroyRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink, ActivatedRoute } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthService } from '../../core/services/auth.service';
-import { ObjetivoBienestar } from '../../core/models/user.model';
+import { ThemeService } from '../../core/services/theme.service';
 
 declare const lucide: any;
 
@@ -20,16 +20,43 @@ export class AuthComponent implements OnInit, AfterViewInit {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
+  readonly themeService = inject(ThemeService);
 
   readonly activeTab = signal<'login' | 'registro'>('login');
   readonly pasoRegistro = signal<1 | 2>(1);
   readonly showLoginPassword = signal<boolean>(false);
   readonly showRegPassword = signal<boolean>(false);
   readonly isLoading = signal<boolean>(false);
+  readonly isShaking = signal<boolean>(false);
 
   readonly maxDate = new Date().toISOString().split('T')[0];
-  readonly objetivoTipo = signal<string>('integral');
-  readonly objetivoPersonalizado = signal<string>('');
+
+  // Chips para objetivo personal
+  readonly chipsObjetivos: string[] = [
+    'Manejar el estrés',
+    'Mejorar el sueño',
+    'Crear hábitos saludables',
+    'Enfoque y calma'
+  ];
+  readonly objetivoSeleccionado = signal<string>('Crear hábitos saludables');
+  readonly esObjetivoPersonalizado = signal<boolean>(false);
+  readonly objetivoCustomTexto = signal<string>('');
+
+  // Indicador reactivo de fortaleza de contraseña
+  readonly passwordStrength = computed(() => {
+    const pwd = this.regData.password;
+    if (!pwd) return { score: 0, label: '', percent: '0%', color: '' };
+    let score = 0;
+    if (pwd.length >= 6) score++;
+    if (pwd.length >= 8) score++;
+    if (/[A-Z]/.test(pwd)) score++;
+    if (/[0-9]/.test(pwd)) score++;
+    if (/[^A-Za-z0-9]/.test(pwd)) score++;
+
+    if (score <= 1) return { score: 1, label: 'Débil', percent: '33%', color: 'var(--color-primario)' };
+    if (score <= 3) return { score: 2, label: 'Aceptable', percent: '66%', color: '#f59e0b' };
+    return { score: 3, label: 'Fuerte', percent: '100%', color: '#10b981' };
+  });
 
   readonly alert = signal<{ mensaje: string; tipo: 'success' | 'danger' | 'warning' } | null>(null);
 
@@ -43,7 +70,7 @@ export class AuthComponent implements OnInit, AfterViewInit {
     correo: '',
     password: '',
     fechaNacimiento: '',
-    peso: null as number | null
+    objetivoPersonal: 'Crear hábitos saludables'
   };
 
   ngOnInit(): void {
@@ -61,11 +88,30 @@ export class AuthComponent implements OnInit, AfterViewInit {
     this.refreshIcons();
   }
 
+  toggleTheme(): void {
+    this.themeService.toggleTheme();
+  }
+
+  private triggerShake(): void {
+    this.isShaking.set(true);
+    setTimeout(() => this.isShaking.set(false), 500);
+  }
+
+  seleccionarChip(chip: string): void {
+    this.objetivoSeleccionado.set(chip);
+    this.esObjetivoPersonalizado.set(false);
+  }
+
+  activarObjetivoCustom(): void {
+    this.esObjetivoPersonalizado.set(true);
+  }
+
   setTab(tab: 'login' | 'registro'): void {
     this.activeTab.set(tab);
     this.pasoRegistro.set(1);
-    this.objetivoTipo.set('integral');
-    this.objetivoPersonalizado.set('');
+    this.objetivoSeleccionado.set('Crear hábitos saludables');
+    this.esObjetivoPersonalizado.set(false);
+    this.objetivoCustomTexto.set('');
     this.alert.set(null);
     setTimeout(() => this.refreshIcons(), 50);
   }
@@ -78,6 +124,7 @@ export class AuthComponent implements OnInit, AfterViewInit {
 
     if (!nombre || !correo || !password) {
       this.alert.set({ mensaje: 'Por favor completa todos los campos del Paso 1.', tipo: 'warning' });
+      this.triggerShake();
       setTimeout(() => this.refreshIcons(), 50);
       return;
     }
@@ -85,12 +132,14 @@ export class AuthComponent implements OnInit, AfterViewInit {
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(correo)) {
       this.alert.set({ mensaje: 'Ingresa un correo electrónico válido.', tipo: 'warning' });
+      this.triggerShake();
       setTimeout(() => this.refreshIcons(), 50);
       return;
     }
 
     if (password.length < 6) {
       this.alert.set({ mensaje: 'La contraseña debe tener al menos 6 caracteres.', tipo: 'warning' });
+      this.triggerShake();
       setTimeout(() => this.refreshIcons(), 50);
       return;
     }
@@ -122,6 +171,7 @@ export class AuthComponent implements OnInit, AfterViewInit {
 
     if (!correo || !password) {
       this.alert.set({ mensaje: 'Debes ingresar tu correo y contraseña.', tipo: 'warning' });
+      this.triggerShake();
       setTimeout(() => this.refreshIcons(), 50);
       return;
     }
@@ -129,6 +179,7 @@ export class AuthComponent implements OnInit, AfterViewInit {
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(correo)) {
       this.alert.set({ mensaje: 'Ingresa un correo electrónico válido.', tipo: 'warning' });
+      this.triggerShake();
       setTimeout(() => this.refreshIcons(), 50);
       return;
     }
@@ -143,6 +194,7 @@ export class AuthComponent implements OnInit, AfterViewInit {
         this.isLoading.set(false);
         const errorMsg = err.error?.mensaje || 'Credenciales no válidas o error de conexión con el servidor.';
         this.alert.set({ mensaje: errorMsg, tipo: 'danger' });
+        this.triggerShake();
         setTimeout(() => this.refreshIcons(), 50);
       }
     });
@@ -157,6 +209,7 @@ export class AuthComponent implements OnInit, AfterViewInit {
     if (!nombre || !correo || !password) {
       this.pasoRegistro.set(1);
       this.alert.set({ mensaje: 'Completa los campos obligatorios del Paso 1.', tipo: 'warning' });
+      this.triggerShake();
       setTimeout(() => this.refreshIcons(), 50);
       return;
     }
@@ -165,6 +218,7 @@ export class AuthComponent implements OnInit, AfterViewInit {
     if (!emailRegex.test(correo)) {
       this.pasoRegistro.set(1);
       this.alert.set({ mensaje: 'Ingresa un correo electrónico válido.', tipo: 'warning' });
+      this.triggerShake();
       setTimeout(() => this.refreshIcons(), 50);
       return;
     }
@@ -172,19 +226,14 @@ export class AuthComponent implements OnInit, AfterViewInit {
     if (password.length < 6) {
       this.pasoRegistro.set(1);
       this.alert.set({ mensaje: 'La contraseña debe tener al menos 6 caracteres.', tipo: 'warning' });
+      this.triggerShake();
       setTimeout(() => this.refreshIcons(), 50);
       return;
     }
 
-    const pesoValido = this.regData.peso !== null && this.regData.peso !== undefined && String(this.regData.peso) !== ''
-      ? Number(this.regData.peso)
-      : null;
-
-    let objetivoFinal = this.objetivoTipo();
-    if (objetivoFinal === 'otro') {
-      const custom = this.objetivoPersonalizado().trim();
-      objetivoFinal = custom || 'Personalizado';
-    }
+    const objetivoFinal = this.esObjetivoPersonalizado()
+      ? (this.objetivoCustomTexto().trim() || 'Crear hábitos saludables')
+      : this.objetivoSeleccionado();
 
     this.isLoading.set(true);
     this.authService.registro({
@@ -192,7 +241,7 @@ export class AuthComponent implements OnInit, AfterViewInit {
       correo,
       password,
       fechaNacimiento: this.regData.fechaNacimiento || null,
-      peso: pesoValido,
+      objetivoPersonal: objetivoFinal,
       objetivo: objetivoFinal
     }).subscribe({
       next: (res) => {
@@ -202,10 +251,11 @@ export class AuthComponent implements OnInit, AfterViewInit {
           correo: '',
           password: '',
           fechaNacimiento: '',
-          peso: null
+          objetivoPersonal: 'Crear hábitos saludables'
         };
-        this.objetivoTipo.set('integral');
-        this.objetivoPersonalizado.set('');
+        this.objetivoSeleccionado.set('Crear hábitos saludables');
+        this.esObjetivoPersonalizado.set(false);
+        this.objetivoCustomTexto.set('');
         this.pasoRegistro.set(1);
         this.loginData.correo = correo;
         this.activeTab.set('login');
@@ -219,6 +269,7 @@ export class AuthComponent implements OnInit, AfterViewInit {
         this.isLoading.set(false);
         const errorMsg = err.error?.mensaje || 'Error al registrar la cuenta.';
         this.alert.set({ mensaje: errorMsg, tipo: 'danger' });
+        this.triggerShake();
         setTimeout(() => this.refreshIcons(), 50);
       }
     });
