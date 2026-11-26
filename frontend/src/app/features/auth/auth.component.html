@@ -17,7 +17,7 @@
       <button class="tab-btn" [class.active]="activeTab() === 'login'" (click)="setTab('login')" type="button"
         [attr.aria-selected]="activeTab() === 'login'">
         <i data-lucide="log-in" class="icon-sm"></i>
-        <span>Iniciar Sesión</span>
+        <span>Acceder</span>
       </button>
       <button class="tab-btn" [class.active]="activeTab() === 'registro'" (click)="setTab('registro')" type="button"
         [attr.aria-selected]="activeTab() === 'registro'">
@@ -67,9 +67,9 @@
               <button type="submit" class="btn btn-smb-primary btn-auth-action fw-semibold" [disabled]="isLoading()">
                 @if (isLoading()) {
                   <span class="auth-spinner"></span>
-                  <span>Iniciando sesión...</span>
+                  <span>Accediendo...</span>
                 } @else {
-                  <span>Ingresar</span>
+                  <span>Acceder</span>
                   <i data-lucide="arrow-right" class="icon-sm"></i>
                 }
               </button>
@@ -85,13 +85,11 @@
           <div class="step-indicator-wrapper mb-3">
             <div class="step-indicator-track">
               <span class="step-badge" [class.active]="pasoRegistro() === 1" (click)="retrocederPaso1()">
-                <i data-lucide="key-round" class="icon-xs"></i>
-                <span>1. Acceso</span>
+                <span>Acceso</span>
               </span>
               <span class="step-divider"></span>
               <span class="step-badge" [class.active]="pasoRegistro() === 2">
-                <i data-lucide="target" class="icon-xs"></i>
-                <span>2. Objetivo</span>
+                <span>Objetivo</span>
               </span>
             </div>
           </div>

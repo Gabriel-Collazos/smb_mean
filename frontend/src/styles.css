@@ -57,6 +57,22 @@
   --color-nav-shadow: 0 4px 30px rgba(0, 0, 0, 0.25);
   --color-section-alt: #121215;
 
+  /* Escala tipográfica unificada en 3 niveles claros */
+  /* Nivel 1: Títulos principales y cabeceras */
+  --font-h1: clamp(2rem, 4vw, 2.75rem);
+  --font-h2: clamp(1.5rem, 3vw, 1.875rem);
+  --font-h3: 1.25rem;
+  --font-h4: 1.1rem;
+
+  /* Nivel 2: Cuerpo, descripciones y textos estándar */
+  --font-body-lg: 1.05rem;
+  --font-body: 0.95rem;
+  --font-body-sm: 0.875rem;
+
+  /* Nivel 3: Etiquetas, badges, metadata y notas */
+  --font-meta: 0.8125rem;
+  --font-meta-xs: 0.75rem;
+
   /* Geometría moderna SaaS: bordes redondeados y acabados finos */
   --radius-sm: 8px;
   --radius-md: 12px;
@@ -619,7 +635,7 @@ svg.lucide, i[data-lucide] {
    19. Fondo de Autenticación
    ========================================================================== */
 :root {
-  --auth-bg-dark: url('/assets/img/authdark.jpg');
+  --auth-bg-dark: url('/assets/img/authdark.webp');
 }
 
 /* ==========================================================================

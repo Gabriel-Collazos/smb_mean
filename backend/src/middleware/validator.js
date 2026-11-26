@@ -65,7 +65,7 @@ const validarLogin = (req, res, next) => {
     errores.push('Ingresa un correo electrónico válido.');
   }
 
-  if (!password || typeof password !== 'string') {
+  if (!password || typeof password !== 'string' || password.length === 0) {
     errores.push('La contraseña es requerida.');
   }
 
@@ -134,6 +134,18 @@ const validarRutina = (req, res, next) => {
       ejercicios.forEach((ej, idx) => {
         if (!ej || typeof ej !== 'object' || !ej.nombre || typeof ej.nombre !== 'string' || !ej.nombre.trim()) {
           errores.push(`El ejercicio en la posición ${idx + 1} debe tener un nombre válido.`);
+        }
+        if (ej.series !== undefined && ej.series !== null && ej.series !== '') {
+          const s = Number(ej.series);
+          if (isNaN(s) || s < 1 || s > 100) {
+            errores.push(`Las series del ejercicio ${idx + 1} deben ser un número válido entre 1 y 100.`);
+          }
+        }
+        if (ej.repeticiones !== undefined && ej.repeticiones !== null && ej.repeticiones !== '') {
+          const r = Number(ej.repeticiones);
+          if (isNaN(r) || r < 1 || r > 500) {
+            errores.push(`Las repeticiones del ejercicio ${idx + 1} deben ser un número válido entre 1 y 500.`);
+          }
         }
       });
     }
@@ -236,11 +248,65 @@ const validarLibro = (req, res, next) => {
   next();
 };
 
+/**
+ * Validación para actualización de Perfil (PUT /api/auth/perfil)
+ */
+const validarPerfil = (req, res, next) => {
+  const { nombre, correo, email, fechaNacimiento, peso, objetivo, objetivoPersonal } = req.body;
+  const errores = [];
+
+  if (nombre !== undefined) {
+    if (typeof nombre !== 'string' || nombre.trim().length < 2 || nombre.trim().length > 100) {
+      errores.push('El nombre debe tener entre 2 y 100 caracteres.');
+    }
+  }
+
+  const nuevoCorreo = correo || email;
+  if (nuevoCorreo !== undefined) {
+    if (typeof nuevoCorreo !== 'string' || !EMAIL_REGEX.test(nuevoCorreo.trim())) {
+      errores.push('Por favor ingresa un correo electrónico válido.');
+    }
+  }
+
+  if (fechaNacimiento !== undefined && fechaNacimiento !== null && fechaNacimiento !== '') {
+    const d = new Date(fechaNacimiento);
+    if (isNaN(d.getTime())) {
+      errores.push('La fecha de nacimiento no tiene un formato válido.');
+    } else if (d > new Date()) {
+      errores.push('La fecha de nacimiento no puede ser una fecha futura.');
+    }
+  }
+
+  if (peso !== undefined && peso !== null && peso !== '') {
+    const pesoNum = Number(peso);
+    if (isNaN(pesoNum) || pesoNum < 20 || pesoNum > 400) {
+      errores.push('El peso corporal debe ser un número válido entre 20 y 400 kg.');
+    }
+  }
+
+  const obj = objetivoPersonal !== undefined ? objetivoPersonal : objetivo;
+  if (obj !== undefined && obj !== null) {
+    if (typeof obj !== 'string' || obj.trim().length > 120) {
+      errores.push('El objetivo no puede superar los 120 caracteres.');
+    }
+  }
+
+  if (errores.length > 0) {
+    return res.status(400).json({
+      mensaje: errores[0],
+      errores
+    });
+  }
+
+  next();
+};
+
 module.exports = {
   validarObjectId,
   validarRegistro,
   validarLogin,
   validarActualizarPassword,
+  validarPerfil,
   validarRutina,
   validarSesion,
   validarLibro

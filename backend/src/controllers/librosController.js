@@ -14,14 +14,17 @@ const getLibros = async (req, res, next) => {
   }
 };
 
-// @desc    Obtener un libro por ID (optimizado con .lean())
+// @desc    Obtener un libro por ID (optimizado con .lean() y prevención IDOR)
 // @route   GET /api/libros/:id
 // @access  Privado
 const getLibroById = async (req, res, next) => {
   try {
-    const libro = await Libro.findOne({ _id: req.params.id, userId: req.usuario._id }).lean();
+    const libro = await Libro.findById(req.params.id).lean();
     if (!libro) {
       return res.status(404).json({ mensaje: 'Libro no encontrado' });
+    }
+    if (libro.userId.toString() !== req.usuario._id.toString()) {
+      return res.status(403).json({ mensaje: 'Acceso denegado: este recurso pertenece a otro usuario' });
     }
     res.json(libro);
   } catch (error) {
@@ -38,10 +41,10 @@ const createLibro = async (req, res, next) => {
 
     const nuevoLibro = await Libro.create({
       userId: req.usuario._id,
-      titulo: titulo.trim(),
-      autor: autor ? autor.trim() : '',
-      categoria: categoria ? categoria.trim() : '',
-      descripcion: descripcion ? descripcion.trim() : '',
+      titulo: String(titulo || '').trim().substring(0, 200),
+      autor: autor ? String(autor).trim().substring(0, 150) : '',
+      categoria: categoria ? String(categoria).trim().substring(0, 100) : '',
+      descripcion: descripcion ? String(descripcion).trim().substring(0, 2000) : '',
       estado: estado && ['pendiente', 'leyendo', 'terminado'].includes(estado) ? estado : 'pendiente'
     });
 
@@ -51,23 +54,27 @@ const createLibro = async (req, res, next) => {
   }
 };
 
-// @desc    Actualizar un libro (datos o estado)
+// @desc    Actualizar un libro (prevención IDOR)
 // @route   PUT /api/libros/:id
 // @access  Privado
 const updateLibro = async (req, res, next) => {
   try {
-    const libro = await Libro.findOne({ _id: req.params.id, userId: req.usuario._id });
+    const libro = await Libro.findById(req.params.id);
 
     if (!libro) {
       return res.status(404).json({ mensaje: 'Libro no encontrado' });
     }
 
+    if (libro.userId.toString() !== req.usuario._id.toString()) {
+      return res.status(403).json({ mensaje: 'Acceso denegado: este recurso pertenece a otro usuario' });
+    }
+
     const { titulo, autor, categoria, descripcion, estado } = req.body;
 
-    if (titulo !== undefined) libro.titulo = titulo.trim();
-    if (autor !== undefined) libro.autor = autor.trim();
-    if (categoria !== undefined) libro.categoria = categoria.trim();
-    if (descripcion !== undefined) libro.descripcion = descripcion.trim();
+    if (titulo !== undefined && typeof titulo === 'string') libro.titulo = titulo.trim().substring(0, 200);
+    if (autor !== undefined && typeof autor === 'string') libro.autor = autor.trim().substring(0, 150);
+    if (categoria !== undefined && typeof categoria === 'string') libro.categoria = categoria.trim().substring(0, 100);
+    if (descripcion !== undefined && typeof descripcion === 'string') libro.descripcion = descripcion.trim().substring(0, 2000);
     if (estado !== undefined && ['pendiente', 'leyendo', 'terminado'].includes(estado)) {
       libro.estado = estado;
     }
@@ -79,17 +86,22 @@ const updateLibro = async (req, res, next) => {
   }
 };
 
-// @desc    Eliminar un libro
+// @desc    Eliminar un libro (prevención IDOR)
 // @route   DELETE /api/libros/:id
 // @access  Privado
 const deleteLibro = async (req, res, next) => {
   try {
-    const libro = await Libro.findOneAndDelete({ _id: req.params.id, userId: req.usuario._id });
+    const libro = await Libro.findById(req.params.id);
 
     if (!libro) {
       return res.status(404).json({ mensaje: 'Libro no encontrado' });
     }
 
+    if (libro.userId.toString() !== req.usuario._id.toString()) {
+      return res.status(403).json({ mensaje: 'Acceso denegado: este recurso pertenece a otro usuario' });
+    }
+
+    await Libro.findByIdAndDelete(req.params.id);
     res.json({ mensaje: 'Libro eliminado correctamente', id: req.params.id });
   } catch (error) {
     next(error);

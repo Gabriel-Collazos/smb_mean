@@ -684,7 +684,7 @@
                 <i data-lucide="repeat" class="icon-xs text-muted-custom"></i>
                 <span>Series</span>
               </label>
-              <input type="number" min="1" class="form-control" id="ejercicio-series" name="ejSeries"
+              <input type="number" min="1" max="100" class="form-control" id="ejercicio-series" name="ejSeries"
                 [(ngModel)]="nuevoEjercicio.series" required>
             </div>
             <div class="form-group mb-0">
@@ -692,7 +692,7 @@
                 <i data-lucide="hash" class="icon-xs text-muted-custom"></i>
                 <span>Repeticiones</span>
               </label>
-              <input type="number" min="1" class="form-control" id="ejercicio-repeticiones" name="ejReps"
+              <input type="number" min="1" max="500" class="form-control" id="ejercicio-repeticiones" name="ejReps"
                 [(ngModel)]="nuevoEjercicio.repeticiones" required>
             </div>
           </div>

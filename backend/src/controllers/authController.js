@@ -69,8 +69,12 @@ const login = async (req, res, next) => {
   try {
     const { correo, password } = req.body;
 
+    if (typeof correo !== 'string' || typeof password !== 'string') {
+      return res.status(400).json({ mensaje: 'Credenciales inválidas' });
+    }
+
     // Buscar usuario por correo
-    const usuario = await User.findOne({ correo: correo.toLowerCase() });
+    const usuario = await User.findOne({ correo: correo.toLowerCase().trim() });
 
     if (usuario && (await usuario.compararPassword(password))) {
       res.json({

@@ -22,7 +22,20 @@ SMB_web/
 │   │   ├── middleware/       # Autenticación JWT y control de acceso (authMiddleware.js)
 │   │   ├── models/           # Esquemas de Mongoose con validación tipada y reglas de integridad
 │   │   ├── routes/           # Mapeo modular de rutas API protegidas
-│   │   └── server.js         # Servidor Express, seguridad Helmet, Rate Limiter y CORS dinámico
+│   │   └── server.js         # Servidor Express, seguridad Helmet, Rate Limiter y CORS dinámExplícame de forma clara, ordenada y práctica cómo funciona toda la estructura actual del proyecto SMB (`SMB_web`) tanto en el backend como en el frontend. Quiero contextualizarme bien para saber dónde queda cada cosa, qué responsabilidad cumple cada carpeta/archivo principal y cómo se conectan entre sí. No modifiques ningún archivo ni ejecutes comandos de Git (`git add`, `git commit`, `git push`).
+
+Incluye en tu explicación:
+1. Visión general de la arquitectura (cómo se comunican el frontend en Angular, el backend en Node/Express y la base de datos en MongoDB).
+2. Estructura del Backend (`backend/src/...`):
+   - Dónde queda el arranque del servidor, validación de variables de entorno y manejo centralizado de errores (`server.js`).
+   - Dónde quedan las rutas, middlewares (seguridad, sanitización NoSQL, validación de datos, autenticación) y controladores (`authController.js`, rutinas, sesiones, libros).
+   - Dónde quedan los modelos de datos (`User.js` / `Usuario.js`, `Rutina.js`, `Sesion.js`, `Libro.js`) y qué función cumple cada uno.
+3. Estructura del Frontend (`frontend/src/...`):
+   - Dónde quedan la configuración global, estilos oscuros y servicios (`theme.service.ts`, `auth.service.ts`, modelos, etc.).
+   - Dónde quedan las vistas/componentes principales (`landing`, `auth`, `dashboard`) y qué hace cada uno (incluido el manejo de `objetivoPersonal`, skeletons y modales).
+4. Mapa rápido de "si quiero cambiar X, ¿dónde está?":
+   - Dónde cambiar validaciones o reglas de negocio en backend.
+   - Dónde cambiar textos, estilos oscuros, chips de `objetivoPersonal`, formularios o tarjetas en frontend.
 │   ├── .env.example          # Plantilla de variables de entorno para desarrollo y producción
 │   └── package.json          # Dependencias y scripts de ejecución del backend
 │

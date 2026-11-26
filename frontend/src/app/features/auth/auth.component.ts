@@ -72,7 +72,15 @@ export class AuthComponent implements OnInit, AfterViewInit {
   };
 
   ngOnInit(): void {
-    // Si viene con el hash #registro, activar la pestaña de registro
+    // Activar pestaña de registro si viene por ?mode=register o #registro
+    this.route.queryParams
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((params) => {
+        if (params['mode'] === 'register') {
+          this.activeTab.set('registro');
+        }
+      });
+
     this.route.fragment
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((frag) => {

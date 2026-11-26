@@ -1,6 +1,41 @@
+# Dependencias
 node_modules/
+*/node_modules/
+
+# Entornos y Secretos
 .env
-*.log
-.DS_Store
-.angular/
+.env.*
+!.env.example
+*.pem
+*.key
+*.cert
+*.crt
+
+# Compilación y Salidas
 dist/
+*/dist/
+build/
+.angular/
+*/.angular/
+out-tsc/
+
+# Logs y Debug
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Sistema y Editores
+.DS_Store
+Thumbs.db
+ehthumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Caché y Temporales
+.cache/
+tmp/
+temp/

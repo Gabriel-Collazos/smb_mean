@@ -3,25 +3,20 @@
   <nav class="landing-nav" aria-label="Navegación principal">
     <div class="nav-container">
 
-      <!-- Izquierda: Logo SMB + Enlaces principales -->
+      <!-- Izquierda: Logo SMB -->
       <div class="nav-left">
         <a class="navbar-brand" routerLink="/">
           <img src="/assets/img/logo.svg" alt="Logo SMB" class="brand-logo-img">
           <span>SMB</span>
         </a>
+      </div>
 
+      <!-- Derecha: Enlaces principales + Toggle móvil -->
+      <div class="nav-right">
         <ul class="nav-links">
           <li><a class="nav-link" href="#modulos">Módulos</a></li>
           <li><a class="nav-link" href="#como-funciona">Cómo funciona</a></li>
         </ul>
-      </div>
-
-      <!-- Derecha: Iniciar sesión + Toggle móvil -->
-      <div class="nav-right">
-        <a routerLink="/auth" class="btn btn-login">
-          <i data-lucide="log-in"></i>
-          <span>Iniciar sesión</span>
-        </a>
         <button class="nav-toggle-btn" type="button" (click)="toggleMobileMenu()"
           aria-label="Abrir menú de navegación">
           <i data-lucide="menu"></i>
@@ -36,12 +31,6 @@
         <li><a class="mobile-nav-link" href="#modulos" (click)="toggleMobileMenu()">Módulos</a></li>
         <li><a class="mobile-nav-link" href="#como-funciona" (click)="toggleMobileMenu()">Cómo funciona</a></li>
       </ul>
-      <div class="mobile-nav-actions">
-        <a routerLink="/auth" class="btn btn-login w-100" (click)="toggleMobileMenu()">
-          <i data-lucide="log-in"></i>
-          <span>Iniciar sesión</span>
-        </a>
-      </div>
     </div>
   </nav>
 </header>
@@ -61,13 +50,13 @@
         lleva el seguimiento de tus lecturas formativas.
       </p>
       <div class="hero-actions">
-        <a routerLink="/auth" fragment="registro" class="btn btn-hero btn-hero-primary">
+        <a routerLink="/auth" class="btn-hero btn-hero-primary">
+          <i data-lucide="log-in"></i>
+          <span>Acceder</span>
+        </a>
+        <a routerLink="/auth" [queryParams]="{ mode: 'register' }" class="btn-hero btn-hero-secondary">
           <i data-lucide="user-plus"></i>
           <span>Crear cuenta</span>
-        </a>
-        <a routerLink="/auth" class="btn btn-hero btn-hero-secondary">
-          <i data-lucide="log-in"></i>
-          <span>Iniciar sesión</span>
         </a>
       </div>
     </div>
@@ -130,7 +119,6 @@
           <div class="modulo-card-content">
             <div class="modulo-card-header">
               <span class="badge-modulo badge-fisico">
-                <i data-lucide="dumbbell"></i>
                 <span>Módulo Físico</span>
               </span>
             </div>
@@ -142,27 +130,21 @@
             </p>
             <ul class="modulo-bullets">
               <li>
-                <i data-lucide="check"></i>
+                <span class="bullet-dot">•</span>
                 <span><strong>Rutinas:</strong> nombre, descripción y lista de ejercicios.</span>
               </li>
               <li>
-                <i data-lucide="check"></i>
+                <span class="bullet-dot">•</span>
                 <span><strong>Ejercicios:</strong> series, repeticiones y notas de técnica.</span>
               </li>
               <li>
-                <i data-lucide="check"></i>
+                <span class="bullet-dot">•</span>
                 <span><strong>Historial:</strong> fecha, peso corporal y observaciones por sesión.</span>
               </li>
             </ul>
-            <div class="modulo-card-footer">
-              <a routerLink="/auth" class="modulo-link">
-                <span>Acceder al módulo</span>
-                <i data-lucide="arrow-right"></i>
-              </a>
-            </div>
           </div>
           <div class="modulo-img-wrapper">
-            <img src="/assets/img/fisico.jpg" alt="Zona de entrenamiento físico con bancos y pesas"
+            <img src="/assets/img/fisico.webp" alt="Zona de entrenamiento físico con bancos y pesas"
               class="modulo-img modulo-img-fisico" loading="lazy">
           </div>
         </article>
@@ -172,7 +154,6 @@
           <div class="modulo-card-content">
             <div class="modulo-card-header">
               <span class="badge-modulo badge-mental">
-                <i data-lucide="book-open"></i>
                 <span>Módulo Mental</span>
               </span>
             </div>
@@ -184,23 +165,21 @@
             </p>
             <ul class="modulo-bullets">
               <li>
-                <i data-lucide="check"></i>
+                <span class="bullet-dot">•</span>
                 <span><strong>Catálogo:</strong> obras sobre hábitos, estoicismo y disciplina.</span>
               </li>
               <li>
-                <i data-lucide="check"></i>
+                <span class="bullet-dot">•</span>
                 <span><strong>Estado por libro:</strong> pendiente, leyendo o terminado.</span>
               </li>
+              <li>
+                <span class="bullet-dot">•</span>
+                <span><strong>Seguimiento:</strong> control de lecturas completadas y avance reflexivo.</span>
+              </li>
             </ul>
-            <div class="modulo-card-footer">
-              <a routerLink="/auth" class="modulo-link">
-                <span>Acceder al módulo</span>
-                <i data-lucide="arrow-right"></i>
-              </a>
-            </div>
           </div>
           <div class="modulo-img-wrapper">
-            <img src="/assets/img/mental.jpg" alt="Libro abierto para desarrollo y lectura reflexiva"
+            <img src="/assets/img/mental.webp" alt="Libro abierto para desarrollo y lectura reflexiva"
               class="modulo-img modulo-img-mental" loading="lazy">
           </div>
         </article>
@@ -286,10 +265,6 @@
       </p>
     </div>
     <div class="footer-actions">
-      <a routerLink="/auth" fragment="registro" class="footer-action-link">
-        <i data-lucide="user-plus"></i>
-        <span>Crear cuenta</span>
-      </a>
       <button type="button" class="btn-back-to-top" (click)="scrollToTop()" aria-label="Volver arriba">
         <span>Volver arriba</span>
         <i data-lucide="arrow-up"></i>

@@ -14,14 +14,17 @@ const getSesiones = async (req, res, next) => {
   }
 };
 
-// @desc    Obtener una sesión por ID (optimizado con .lean())
+// @desc    Obtener una sesión por ID (optimizado con .lean() y prevención IDOR)
 // @route   GET /api/sesiones/:id
 // @access  Privado
 const getSesionById = async (req, res, next) => {
   try {
-    const sesion = await Sesion.findOne({ _id: req.params.id, userId: req.usuario._id }).lean();
+    const sesion = await Sesion.findById(req.params.id).lean();
     if (!sesion) {
       return res.status(404).json({ mensaje: 'Sesión no encontrada' });
+    }
+    if (sesion.userId.toString() !== req.usuario._id.toString()) {
+      return res.status(403).json({ mensaje: 'Acceso denegado: este recurso pertenece a otro usuario' });
     }
     res.json(sesion);
   } catch (error) {
@@ -36,16 +39,20 @@ const createSesion = async (req, res, next) => {
   try {
     const { fecha, rutina, peso, notas } = req.body;
 
-    const pesoValido = peso !== undefined && peso !== '' && peso !== null && !isNaN(Number(peso))
-      ? Number(peso)
-      : null;
+    let pesoValido = null;
+    if (peso !== undefined && peso !== '' && peso !== null) {
+      const p = Number(peso);
+      if (!isNaN(p) && p >= 20 && p <= 400) {
+        pesoValido = Math.round(p * 10) / 10;
+      }
+    }
 
     const nuevaSesion = await Sesion.create({
       userId: req.usuario._id,
       fecha: fecha ? new Date(fecha) : new Date(),
-      rutina: rutina ? rutina.trim() : '',
+      rutina: rutina ? String(rutina).trim().substring(0, 120) : '',
       peso: pesoValido,
-      notas: notas ? notas.trim() : ''
+      notas: notas ? String(notas).trim().substring(0, 1000) : ''
     });
 
     res.status(201).json(nuevaSesion);
@@ -54,17 +61,22 @@ const createSesion = async (req, res, next) => {
   }
 };
 
-// @desc    Eliminar una sesión
+// @desc    Eliminar una sesión (prevención IDOR)
 // @route   DELETE /api/sesiones/:id
 // @access  Privado
 const deleteSesion = async (req, res, next) => {
   try {
-    const sesion = await Sesion.findOneAndDelete({ _id: req.params.id, userId: req.usuario._id });
+    const sesion = await Sesion.findById(req.params.id);
 
     if (!sesion) {
       return res.status(404).json({ mensaje: 'Sesión no encontrada' });
     }
 
+    if (sesion.userId.toString() !== req.usuario._id.toString()) {
+      return res.status(403).json({ mensaje: 'Acceso denegado: este recurso pertenece a otro usuario' });
+    }
+
+    await Sesion.findByIdAndDelete(req.params.id);
     res.json({ mensaje: 'Sesión eliminada correctamente', id: req.params.id });
   } catch (error) {
     next(error);

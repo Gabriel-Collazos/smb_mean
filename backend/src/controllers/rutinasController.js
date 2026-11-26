@@ -14,14 +14,17 @@ const getRutinas = async (req, res, next) => {
   }
 };
 
-// @desc    Obtener una rutina por ID (optimizado con .lean())
+// @desc    Obtener una rutina por ID (optimizado con .lean() y prevención IDOR)
 // @route   GET /api/rutinas/:id
 // @access  Privado
 const getRutinaById = async (req, res, next) => {
   try {
-    const rutina = await Rutina.findOne({ _id: req.params.id, userId: req.usuario._id }).lean();
+    const rutina = await Rutina.findById(req.params.id).lean();
     if (!rutina) {
       return res.status(404).json({ mensaje: 'Rutina no encontrada' });
+    }
+    if (rutina.userId.toString() !== req.usuario._id.toString()) {
+      return res.status(403).json({ mensaje: 'Acceso denegado: este recurso pertenece a otro usuario' });
     }
     res.json(rutina);
   } catch (error) {
@@ -36,11 +39,20 @@ const createRutina = async (req, res, next) => {
   try {
     const { nombre, descripcion, ejercicios } = req.body;
 
+    const ejerciciosSaneados = Array.isArray(ejercicios)
+      ? ejercicios.map((ej) => ({
+          nombre: String(ej.nombre || '').trim(),
+          series: Math.max(1, Math.min(100, Math.floor(Number(ej.series) || 4))),
+          repeticiones: Math.max(1, Math.min(500, Math.floor(Number(ej.repeticiones) || 12))),
+          notas: ej.notas ? String(ej.notas).trim().substring(0, 500) : ''
+        }))
+      : [];
+
     const nuevaRutina = await Rutina.create({
       userId: req.usuario._id,
       nombre: nombre.trim(),
-      descripcion: descripcion ? descripcion.trim() : '',
-      ejercicios: Array.isArray(ejercicios) ? ejercicios : []
+      descripcion: descripcion ? descripcion.trim().substring(0, 500) : '',
+      ejercicios: ejerciciosSaneados
     });
 
     res.status(201).json(nuevaRutina);
@@ -49,21 +61,32 @@ const createRutina = async (req, res, next) => {
   }
 };
 
-// @desc    Actualizar una rutina existente
+// @desc    Actualizar una rutina existente (prevención IDOR)
 // @route   PUT /api/rutinas/:id
 // @access  Privado
 const updateRutina = async (req, res, next) => {
   try {
-    const rutina = await Rutina.findOne({ _id: req.params.id, userId: req.usuario._id });
+    const rutina = await Rutina.findById(req.params.id);
 
     if (!rutina) {
       return res.status(404).json({ mensaje: 'Rutina no encontrada' });
     }
 
+    if (rutina.userId.toString() !== req.usuario._id.toString()) {
+      return res.status(403).json({ mensaje: 'Acceso denegado: este recurso pertenece a otro usuario' });
+    }
+
     const { nombre, descripcion, ejercicios } = req.body;
-    if (nombre !== undefined) rutina.nombre = nombre.trim();
-    if (descripcion !== undefined) rutina.descripcion = descripcion.trim();
-    if (ejercicios !== undefined && Array.isArray(ejercicios)) rutina.ejercicios = ejercicios;
+    if (nombre !== undefined && typeof nombre === 'string') rutina.nombre = nombre.trim();
+    if (descripcion !== undefined && typeof descripcion === 'string') rutina.descripcion = descripcion.trim().substring(0, 500);
+    if (ejercicios !== undefined && Array.isArray(ejercicios)) {
+      rutina.ejercicios = ejercicios.map((ej) => ({
+        nombre: String(ej.nombre || '').trim(),
+        series: Math.max(1, Math.min(100, Math.floor(Number(ej.series) || 4))),
+        repeticiones: Math.max(1, Math.min(500, Math.floor(Number(ej.repeticiones) || 12))),
+        notas: ej.notas ? String(ej.notas).trim().substring(0, 500) : ''
+      }));
+    }
 
     const rutinaActualizada = await rutina.save();
     res.json(rutinaActualizada);
@@ -72,17 +95,22 @@ const updateRutina = async (req, res, next) => {
   }
 };
 
-// @desc    Eliminar una rutina
+// @desc    Eliminar una rutina (prevención IDOR)
 // @route   DELETE /api/rutinas/:id
 // @access  Privado
 const deleteRutina = async (req, res, next) => {
   try {
-    const rutina = await Rutina.findOneAndDelete({ _id: req.params.id, userId: req.usuario._id });
+    const rutina = await Rutina.findById(req.params.id);
 
     if (!rutina) {
       return res.status(404).json({ mensaje: 'Rutina no encontrada' });
     }
 
+    if (rutina.userId.toString() !== req.usuario._id.toString()) {
+      return res.status(403).json({ mensaje: 'Acceso denegado: este recurso pertenece a otro usuario' });
+    }
+
+    await Rutina.findByIdAndDelete(req.params.id);
     res.json({ mensaje: 'Rutina eliminada correctamente', id: req.params.id });
   } catch (error) {
     next(error);

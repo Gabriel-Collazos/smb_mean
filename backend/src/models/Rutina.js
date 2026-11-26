@@ -8,12 +8,18 @@ const ejercicioSchema = new mongoose.Schema(
       trim: true
     },
     series: {
-      type: mongoose.Schema.Types.Mixed,
-      default: 0
+      type: Number,
+      required: [true, 'El número de series es obligatorio'],
+      min: [1, 'Las series deben ser al menos 1'],
+      max: [100, 'Las series no pueden superar 100'],
+      default: 4
     },
     repeticiones: {
-      type: mongoose.Schema.Types.Mixed,
-      default: 0
+      type: Number,
+      required: [true, 'El número de repeticiones es obligatorio'],
+      min: [1, 'Las repeticiones deben ser al menos 1'],
+      max: [500, 'Las repeticiones no pueden superar 500'],
+      default: 12
     },
     notas: {
       type: String,

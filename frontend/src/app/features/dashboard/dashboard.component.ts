@@ -578,7 +578,29 @@ export class DashboardComponent implements OnInit, AfterViewInit {
     const nombre = this.nuevoEjercicio.nombre.trim();
     if (!nombre) return;
 
-    const nuevosEjercicios = [...(rutina.ejercicios || []), { ...this.nuevoEjercicio, nombre }];
+    const series = Number(this.nuevoEjercicio.series);
+    const repeticiones = Number(this.nuevoEjercicio.repeticiones);
+
+    if (!Number.isInteger(series) || series < 1 || series > 100) {
+      this.alertRutinas.set({ mensaje: 'Las series deben ser un número entero entre 1 y 100.', tipo: 'warning' });
+      return;
+    }
+
+    if (!Number.isInteger(repeticiones) || repeticiones < 1 || repeticiones > 500) {
+      this.alertRutinas.set({ mensaje: 'Las repeticiones deben ser un número entero entre 1 y 500.', tipo: 'warning' });
+      return;
+    }
+
+    const nuevosEjercicios = [
+      ...(rutina.ejercicios || []),
+      {
+        ...this.nuevoEjercicio,
+        nombre,
+        series,
+        repeticiones,
+        notas: this.nuevoEjercicio.notas ? this.nuevoEjercicio.notas.trim() : ''
+      }
+    ];
 
     this.rutinaService.actualizarRutina(rutina._id, { ejercicios: nuevosEjercicios }).subscribe({
       next: (rutinaActualizada) => {
