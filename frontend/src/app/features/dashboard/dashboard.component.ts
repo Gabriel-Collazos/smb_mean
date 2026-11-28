@@ -33,16 +33,23 @@ export class DashboardComponent implements OnInit, AfterViewInit {
   readonly activeSection = signal<'inicio' | 'rutinas' | 'progreso' | 'lecturas'>('inicio');
   readonly mobileNavOpen = signal<boolean>(false);
   readonly isInitialLoading = signal<boolean>(true);
+  readonly loadError = signal<string | null>(null);
+  readonly previewEmptyInicio = signal<boolean>(false);
 
   readonly rutinas = signal<Rutina[]>([]);
   readonly sesiones = signal<Sesion[]>([]);
   readonly libros = signal<Libro[]>([]);
+
+  readonly inicioRutinas = computed<Rutina[]>(() => (this.previewEmptyInicio() ? [] : this.rutinas()));
+  readonly inicioSesiones = computed<Sesion[]>(() => (this.previewEmptyInicio() ? [] : this.sesiones()));
+  readonly inicioLibros = computed<Libro[]>(() => (this.previewEmptyInicio() ? [] : this.libros()));
 
   readonly formRutinaOpen = signal<boolean>(false);
   readonly formProgresoOpen = signal<boolean>(false);
   readonly formLibroOpen = signal<boolean>(false);
   readonly modalEjercicioOpen = signal<boolean>(false);
   readonly configModalOpen = signal<boolean>(false);
+  readonly filtroRutinaProgreso = signal<string>('todas');
 
   readonly tabConfig = signal<'perfil' | 'seguridad'>('perfil');
 
@@ -111,6 +118,183 @@ export class DashboardComponent implements OnInit, AfterViewInit {
     };
   });
 
+  readonly constanciaSemanal = computed<{
+    dias: { letra: string; fecha: string; activo: boolean; esHoy: boolean }[];
+    diasActivos: number;
+  }>(() => {
+    const fechasSesiones = new Set(
+      this.inicioSesiones()
+        .map((s) => (s.fecha ? ('' + s.fecha).split('T')[0] : ''))
+        .filter((f) => f.length === 10)
+    );
+
+    const hoy = new Date();
+    const hoyStr = this.formatLocalYYYYMMDD(hoy);
+    const diaSemanaIdx = (hoy.getDay() + 6) % 7; // Lunes = 0 ... Domingo = 6
+    const lunes = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() - diaSemanaIdx);
+    const letras = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
+
+    const dias = letras.map((letra, idx) => {
+      const d = new Date(lunes.getFullYear(), lunes.getMonth(), lunes.getDate() + idx);
+      const fecha = this.formatLocalYYYYMMDD(d);
+      return {
+        letra,
+        fecha,
+        activo: fechasSesiones.has(fecha),
+        esHoy: fecha === hoyStr
+      };
+    });
+
+    const diasActivos = dias.filter((d) => d.activo).length;
+    return { dias, diasActivos };
+  });
+
+  readonly ultimaSesionResumen = computed<string | null>(() => {
+    const list = this.inicioSesiones();
+    if (list.length === 0) return null;
+    const ultima = list[0];
+    const fecha = ultima.fecha ? ('' + ultima.fecha).split('T')[0] : '-';
+    return `${fecha} · ${ultima.rutina || '(General)'}`;
+  });
+
+  readonly totalEjercicios = computed<number>(() => {
+    return this.inicioRutinas().reduce((acc, r) => acc + (r.ejercicios?.length || 0), 0);
+  });
+
+  readonly conteoLibros = computed<{ leyendo: number; pendiente: number; terminado: number }>(() => {
+    const list = this.inicioLibros();
+    return {
+      leyendo: list.filter((l) => l.estado === 'leyendo').length,
+      pendiente: list.filter((l) => l.estado === 'pendiente').length,
+      terminado: list.filter((l) => l.estado === 'terminado').length
+    };
+  });
+
+  readonly rutinaSugerida = computed<Rutina | null>(() => {
+    const listaRutinas = this.inicioRutinas();
+    if (listaRutinas.length === 0) return null;
+
+    const listaSesiones = this.inicioSesiones();
+    let huboCoincidencia = false;
+
+    const evaluadas = listaRutinas.map((rutina, index) => {
+      const nombreNorm = rutina.nombre.trim().toLowerCase();
+      let ultimaFecha: string | null = null;
+
+      for (const s of listaSesiones) {
+        const sesionRutinaNorm = (s.rutina || '').trim().toLowerCase();
+        if (sesionRutinaNorm && sesionRutinaNorm === nombreNorm) {
+          const fechaStr = s.fecha ? ('' + s.fecha).split('T')[0] : '';
+          if (fechaStr && (!ultimaFecha || fechaStr > ultimaFecha)) {
+            ultimaFecha = fechaStr;
+          }
+          huboCoincidencia = true;
+        }
+      }
+
+      return { rutina, ultimaFecha, index };
+    });
+
+    if (!huboCoincidencia) {
+      return listaRutinas[0];
+    }
+
+    evaluadas.sort((a, b) => {
+      if (a.ultimaFecha === null && b.ultimaFecha === null) return a.index - b.index;
+      if (a.ultimaFecha === null) return -1;
+      if (b.ultimaFecha === null) return 1;
+      if (a.ultimaFecha !== b.ultimaFecha) return a.ultimaFecha.localeCompare(b.ultimaFecha);
+      return a.index - b.index;
+    });
+
+    return evaluadas[0].rutina;
+  });
+
+  readonly lecturaEnCurso = computed<Libro | null>(() => {
+    return this.inicioLibros().find((l) => l.estado === 'leyendo') || null;
+  });
+
+  readonly sesionesEsteMes = computed<{ total: number; mesLabel: string }>(() => {
+    const hoyStr = this.fechaLocalHoy();
+    const prefijoMes = hoyStr.slice(0, 7);
+    const total = this.sesiones().filter((s) => s.fecha && ('' + s.fecha).slice(0, 7) === prefijoMes).length;
+    const hoy = new Date();
+    const meses = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+    return {
+      total,
+      mesLabel: `${meses[hoy.getMonth()]} ${hoy.getFullYear()}`
+    };
+  });
+
+  readonly ultimoPesoCorporal = computed<{ peso: number; fecha: string } | null>(() => {
+    const conPeso = this.sesiones().find((s) => this.parsePesoValido(s.peso) !== null);
+    if (!conPeso) return null;
+    const peso = this.parsePesoValido(conPeso.peso);
+    if (peso === null) return null;
+    return {
+      peso,
+      fecha: conPeso.fecha ? ('' + conPeso.fecha).split('T')[0] : '-'
+    };
+  });
+
+  readonly rutinaMasFrecuente = computed<{ nombre: string; cantidad: number } | null>(() => {
+    const list = this.sesiones();
+    if (list.length === 0) return null;
+
+    const conteo = new Map<string, number>();
+    for (const s of list) {
+      const nombre = (s.rutina || '').trim() || 'General';
+      conteo.set(nombre, (conteo.get(nombre) || 0) + 1);
+    }
+
+    let mejorNombre = '';
+    let mejorCantidad = 0;
+    for (const [nombre, cantidad] of conteo.entries()) {
+      if (cantidad > mejorCantidad) {
+        mejorNombre = nombre;
+        mejorCantidad = cantidad;
+      }
+    }
+
+    return mejorNombre ? { nombre: mejorNombre, cantidad: mejorCantidad } : null;
+  });
+
+  readonly filtrosProgreso = computed<{ key: string; label: string }[]>(() => {
+    const list = this.sesiones();
+    const filtros: { key: string; label: string }[] = [{ key: 'todas', label: 'Todas' }];
+    const vistas = new Set<string>();
+    let tieneGeneral = false;
+
+    for (const s of list) {
+      const raw = (s.rutina || '').trim();
+      if (!raw || raw === '(General)') {
+        tieneGeneral = true;
+      } else if (!vistas.has(raw)) {
+        vistas.add(raw);
+        filtros.push({ key: raw, label: raw });
+      }
+    }
+
+    if (tieneGeneral) {
+      filtros.push({ key: '__general__', label: 'General' });
+    }
+
+    return filtros;
+  });
+
+  readonly sesionesFiltradas = computed<Sesion[]>(() => {
+    const filtro = this.filtroRutinaProgreso();
+    const list = this.sesiones();
+    if (filtro === 'todas') return list;
+    if (filtro === '__general__') {
+      return list.filter((s) => {
+        const raw = (s.rutina || '').trim();
+        return !raw || raw === '(General)';
+      });
+    }
+    return list.filter((s) => (s.rutina || '').trim() === filtro);
+  });
+
   readonly perfilFechaNacimiento = signal<string>('');
   readonly maxDate = new Date().toISOString().split('T')[0];
 
@@ -155,13 +339,51 @@ export class DashboardComponent implements OnInit, AfterViewInit {
   readonly alertProgreso = signal<{ mensaje: string; tipo: string } | null>(null);
   readonly alertLecturas = signal<{ mensaje: string; tipo: string } | null>(null);
 
+  readonly confirmandoCompletarId = signal<string | null>(null);
+  readonly completandoRutinaId = signal<string | null>(null);
+  readonly errorCompletarRutinaId = signal<string | null>(null);
+  readonly confirmandoEliminarRutinaId = signal<string | null>(null);
+
+  readonly filtroEstadoLecturas = signal<'todos' | EstadoLectura>('todos');
+  readonly busquedaLecturas = signal<string>('');
+  readonly actualizandoLibroId = signal<string | null>(null);
+  readonly errorActualizarLibro = signal<{ id: string; estado: EstadoLectura } | null>(null);
+  readonly confirmandoEliminarLibroId = signal<string | null>(null);
+
+  private completarTimer: ReturnType<typeof setTimeout> | null = null;
+  private eliminarRutinaTimer: ReturnType<typeof setTimeout> | null = null;
+  private eliminarLibroTimer: ReturnType<typeof setTimeout> | null = null;
+
+  readonly conteosLecturas = computed(() => {
+    const lista = this.libros();
+    return {
+      todos: lista.length,
+      leyendo: lista.filter((l) => l.estado === 'leyendo').length,
+      pendiente: lista.filter((l) => l.estado === 'pendiente').length,
+      terminado: lista.filter((l) => l.estado === 'terminado').length
+    };
+  });
+
+  readonly librosFiltrados = computed<Libro[]>(() => {
+    const filtro = this.filtroEstadoLecturas();
+    const q = this.normalizarTexto(this.busquedaLecturas());
+    return this.libros().filter((l) => {
+      if (filtro !== 'todos' && l.estado !== filtro) return false;
+      if (!q) return true;
+      const hay = [l.titulo, l.autor, l.categoria]
+        .map((v) => this.normalizarTexto(v || ''))
+        .some((v) => v.includes(q));
+      return hay;
+    });
+  });
+
   nuevaRutina = {
     nombre: '',
     descripcion: ''
   };
 
   nuevaSesion = {
-    fecha: new Date().toISOString().split('T')[0],
+    fecha: this.fechaLocalHoy(),
     rutina: '',
     peso: null as number | null,
     notas: ''
@@ -231,6 +453,14 @@ export class DashboardComponent implements OnInit, AfterViewInit {
         setTimeout(() => this.refreshIcons(), 50);
       });
 
+    // Parámetro opcional (?empty=1) para verificar estados vacíos de cuenta nueva sin alterar datos reales
+    this.route.queryParamMap
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((params) => {
+        this.previewEmptyInicio.set(params.get('empty') === '1');
+        setTimeout(() => this.refreshIcons(), 50);
+      });
+
     // Validar sesión y cargar datos de MongoDB
     this.authService.verificarSesion()
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -251,6 +481,18 @@ export class DashboardComponent implements OnInit, AfterViewInit {
   setSection(section: 'inicio' | 'rutinas' | 'progreso' | 'lecturas'): void {
     this.activeSection.set(section);
     this.mobileNavOpen.set(false);
+    if (section === 'progreso') {
+      this.formProgresoOpen.set(false);
+    }
+    if (section === 'rutinas') {
+      this.formRutinaOpen.set(false);
+      this.cancelarConfirmacionCompletar();
+      this.cancelarConfirmacionEliminarRutina();
+    }
+    if (section === 'lecturas') {
+      this.formLibroOpen.set(false);
+      this.cancelarConfirmacionEliminarLibro();
+    }
     setTimeout(() => this.refreshIcons(), 50);
   }
 
@@ -270,6 +512,48 @@ export class DashboardComponent implements OnInit, AfterViewInit {
 
   abrirModalConfigConEnfoque(): void {
     this.abrirModalConfig();
+  }
+
+  irAEntrenarHoy(): void {
+    this.nuevaSesion.fecha = this.formatLocalYYYYMMDD(new Date());
+    this.alertProgreso.set(null);
+    this.setSection('progreso');
+    this.formProgresoOpen.set(true);
+  }
+
+  irARegistrarLectura(): void {
+    this.alertLecturas.set(null);
+    this.setSection('lecturas');
+    this.formLibroOpen.set(true);
+  }
+
+  irACrearRutina(): void {
+    this.alertRutinas.set(null);
+    this.setSection('rutinas');
+    this.formRutinaOpen.set(true);
+  }
+
+  parsePesoValido(peso: unknown): number | null {
+    if (peso === null || peso === undefined || String(peso).trim() === '') return null;
+    const num = Number(peso);
+    if (!Number.isFinite(num) || num <= 0) return null;
+    return num;
+  }
+
+  private fechaLocalHoy(): string {
+    return this.formatLocalYYYYMMDD(new Date());
+  }
+
+  setFiltroProgreso(filtro: string): void {
+    this.filtroRutinaProgreso.set(filtro);
+    setTimeout(() => this.refreshIcons(), 50);
+  }
+
+  private formatLocalYYYYMMDD(d: Date): string {
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
   }
 
   // --- MODAL DE CONFIGURACIÓN ESTILO CLAUDE ---
@@ -445,6 +729,7 @@ export class DashboardComponent implements OnInit, AfterViewInit {
 
   cargarDatos(): void {
     this.isInitialLoading.set(true);
+    this.loadError.set(null);
 
     forkJoin({
       rutinas: this.rutinaService.getRutinas(),
@@ -476,6 +761,7 @@ export class DashboardComponent implements OnInit, AfterViewInit {
           setTimeout(() => this.refreshIcons(), 50);
         },
         error: () => {
+          this.loadError.set('No pudimos cargar tu información del servidor. Verifica tu conexión e inténtalo nuevamente.');
           this.isInitialLoading.set(false);
           setTimeout(() => this.refreshIcons(), 50);
         }
@@ -541,9 +827,28 @@ export class DashboardComponent implements OnInit, AfterViewInit {
     });
   }
 
+  iniciarConfirmacionEliminarRutina(rutina: Rutina): void {
+    if (!rutina._id) return;
+    if (this.eliminarRutinaTimer) clearTimeout(this.eliminarRutinaTimer);
+    this.confirmandoEliminarRutinaId.set(rutina._id);
+    this.eliminarRutinaTimer = setTimeout(() => {
+      this.confirmandoEliminarRutinaId.set(null);
+      this.eliminarRutinaTimer = null;
+    }, 5000);
+  }
+
+  cancelarConfirmacionEliminarRutina(): void {
+    if (this.eliminarRutinaTimer) {
+      clearTimeout(this.eliminarRutinaTimer);
+      this.eliminarRutinaTimer = null;
+    }
+    this.confirmandoEliminarRutinaId.set(null);
+    setTimeout(() => this.refreshIcons(), 50);
+  }
+
   eliminarRutina(rutina: Rutina): void {
     if (!rutina._id) return;
-    if (!confirm(`¿Estás seguro de eliminar la rutina "${rutina.nombre}"?`)) return;
+    this.cancelarConfirmacionEliminarRutina();
 
     this.rutinaService.eliminarRutina(rutina._id).subscribe({
       next: () => {
@@ -553,6 +858,78 @@ export class DashboardComponent implements OnInit, AfterViewInit {
       },
       error: (err) => {
         this.alertRutinas.set({ mensaje: `Error al eliminar rutina: ${err.message}`, tipo: 'danger' });
+        setTimeout(() => this.refreshIcons(), 50);
+      }
+    });
+  }
+
+  ultimaVezRutina(rutina: Rutina): string | null {
+    const target = (rutina.nombre || '').trim().toLowerCase();
+    if (!target) return null;
+    const fechas = this.sesiones()
+      .filter((s) => (s.rutina || '').trim().toLowerCase() === target && Boolean(s.fecha))
+      .map((s) => ('' + s.fecha).split('T')[0])
+      .filter((f) => f.length >= 10)
+      .sort((a, b) => b.localeCompare(a));
+    return fechas.length > 0 ? fechas[0] : null;
+  }
+
+  yaRegistradaHoy(rutina: Rutina): boolean {
+    const target = (rutina.nombre || '').trim().toLowerCase();
+    if (!target) return false;
+    const hoy = this.fechaLocalHoy();
+    return this.sesiones().some(
+      (s) => ('' + (s.fecha || '')).split('T')[0] === hoy && (s.rutina || '').trim().toLowerCase() === target
+    );
+  }
+
+  iniciarConfirmacionCompletar(rutina: Rutina): void {
+    if (!rutina._id || this.yaRegistradaHoy(rutina) || this.completandoRutinaId() === rutina._id) return;
+    if (this.completarTimer) clearTimeout(this.completarTimer);
+    this.errorCompletarRutinaId.set(null);
+    this.confirmandoCompletarId.set(rutina._id);
+    this.completarTimer = setTimeout(() => {
+      this.confirmandoCompletarId.set(null);
+      this.completarTimer = null;
+    }, 5000);
+  }
+
+  cancelarConfirmacionCompletar(): void {
+    if (this.completarTimer) {
+      clearTimeout(this.completarTimer);
+      this.completarTimer = null;
+    }
+    this.confirmandoCompletarId.set(null);
+  }
+
+  confirmarCompletarHoy(rutina: Rutina): void {
+    if (!rutina._id || this.completandoRutinaId() === rutina._id) return;
+    this.cancelarConfirmacionCompletar();
+    this.errorCompletarRutinaId.set(null);
+    this.completandoRutinaId.set(rutina._id);
+
+    this.sesionService.crearSesion({
+      fecha: this.fechaLocalHoy(),
+      rutina: rutina.nombre,
+      peso: null,
+      notas: ''
+    }).subscribe({
+      next: (sesionCreada) => {
+        this.sesiones.update((list) => [sesionCreada, ...list]);
+        this.completandoRutinaId.set(null);
+        this.alertRutinas.set({
+          mensaje: `Sesión "${rutina.nombre}" registrada para hoy.`,
+          tipo: 'success'
+        });
+        setTimeout(() => this.refreshIcons(), 50);
+      },
+      error: (err) => {
+        this.completandoRutinaId.set(null);
+        this.errorCompletarRutinaId.set(rutina._id!);
+        this.alertRutinas.set({
+          mensaje: `Error al registrar sesión de "${rutina.nombre}": ${err.message}`,
+          tipo: 'danger'
+        });
         setTimeout(() => this.refreshIcons(), 50);
       }
     });
@@ -722,31 +1099,90 @@ export class DashboardComponent implements OnInit, AfterViewInit {
         }
       });
   }
+  private normalizarTexto(texto: string): string {
+    return texto
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .trim();
+  }
+
+  setFiltroEstadoLecturas(estado: 'todos' | EstadoLectura): void {
+    this.filtroEstadoLecturas.set(estado);
+  }
+
+  limpiarFiltrosLecturas(): void {
+    this.filtroEstadoLecturas.set('todos');
+    this.busquedaLecturas.set('');
+  }
+
+  estadoLecturaLabel(estado: EstadoLectura | string): string {
+    if (estado === 'leyendo') return 'Leyendo';
+    if (estado === 'terminado') return 'Terminado';
+    return 'Pendiente';
+  }
+
+  accionLibroLabel(estado: EstadoLectura | string): string {
+    if (estado === 'pendiente') return 'Empezar a leer';
+    if (estado === 'leyendo') return 'Marcar como terminado';
+    return 'Releer';
+  }
+
+  siguienteEstadoLibro(estado: EstadoLectura | string): EstadoLectura {
+    if (estado === 'pendiente') return 'leyendo';
+    if (estado === 'leyendo') return 'terminado';
+    return 'leyendo';
+  }
+
   actualizarEstadoLibro(libro: Libro, nuevoEstado: string): void {
-    if (!libro._id) return;
+    if (!libro._id || this.actualizandoLibroId() === libro._id) return;
     const estado = nuevoEstado as EstadoLectura;
+    this.errorActualizarLibro.set(null);
+    this.actualizandoLibroId.set(libro._id);
 
     this.libroService.actualizarEstado(libro._id, estado).subscribe({
       next: (actualizado) => {
         this.libros.update((list) =>
           list.map((l) => (l._id === libro._id ? { ...l, estado: actualizado.estado } : l))
         );
+        this.actualizandoLibroId.set(null);
         this.alertLecturas.set({
-          mensaje: `Estado de "${libro.titulo}" actualizado a ${estado.toUpperCase()}.`,
+          mensaje: `Estado de "${libro.titulo}" actualizado a ${this.estadoLecturaLabel(estado)}.`,
           tipo: 'success'
         });
         setTimeout(() => this.refreshIcons(), 50);
       },
       error: (err) => {
-        this.alertLecturas.set({ mensaje: `Error al actualizar libro: ${err.message}`, tipo: 'danger' });
+        this.actualizandoLibroId.set(null);
+        this.errorActualizarLibro.set({ id: libro._id!, estado });
+        this.alertLecturas.set({ mensaje: `Error al actualizar "${libro.titulo}": ${err.message}`, tipo: 'danger' });
         setTimeout(() => this.refreshIcons(), 50);
       }
     });
   }
 
+  iniciarConfirmacionEliminarLibro(libro: Libro): void {
+    if (!libro._id) return;
+    if (this.eliminarLibroTimer) clearTimeout(this.eliminarLibroTimer);
+    this.confirmandoEliminarLibroId.set(libro._id);
+    this.eliminarLibroTimer = setTimeout(() => {
+      this.confirmandoEliminarLibroId.set(null);
+      this.eliminarLibroTimer = null;
+    }, 5000);
+  }
+
+  cancelarConfirmacionEliminarLibro(): void {
+    if (this.eliminarLibroTimer) {
+      clearTimeout(this.eliminarLibroTimer);
+      this.eliminarLibroTimer = null;
+    }
+    this.confirmandoEliminarLibroId.set(null);
+    setTimeout(() => this.refreshIcons(), 50);
+  }
+
   eliminarLibro(libro: Libro): void {
     if (!libro._id) return;
-    if (!confirm(`¿Eliminar "${libro.titulo}" de tus lecturas?`)) return;
+    this.cancelarConfirmacionEliminarLibro();
 
     this.libroService.eliminarLibro(libro._id)
       .pipe(takeUntilDestroyed(this.destroyRef))

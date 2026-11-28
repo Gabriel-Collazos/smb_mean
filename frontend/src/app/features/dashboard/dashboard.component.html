@@ -1,53 +1,44 @@
 <!-- Barra de navegación superior -->
 <header>
-  <nav class="navbar-smb">
+  <nav class="navbar-smb" aria-label="Navegación principal">
     <div class="container nav-container">
       <a class="navbar-brand me-4" routerLink="/" title="Volver a la presentación">
         <img src="/assets/img/logo.svg" alt="Logo SMB" class="brand-logo-img">
         <span>SMB</span>
       </a>
       
-      <button class="nav-toggle-btn" type="button" (click)="toggleMobileNav()" aria-label="Alternar navegación">
+      <button class="nav-toggle-btn" type="button" (click)="toggleMobileNav()" aria-label="Alternar navegación" [attr.aria-expanded]="mobileNavOpen()">
         <i data-lucide="menu"></i>
       </button>
 
       <div class="nav-menu" [class.show]="mobileNavOpen()">
         <ul class="nav-links">
           <li>
-            <button class="nav-link px-3" [class.active]="activeSection() === 'inicio'" (click)="setSection('inicio')">
-              <i data-lucide="layout-dashboard" class="icon-sm"></i>
+            <button type="button" class="nav-link px-3" [class.active]="activeSection() === 'inicio'" [attr.aria-current]="activeSection() === 'inicio' ? 'page' : null" (click)="setSection('inicio')">
               <span>Inicio</span>
             </button>
           </li>
           <li>
-            <button class="nav-link px-3" [class.active]="activeSection() === 'rutinas'" (click)="setSection('rutinas')">
-              <i data-lucide="dumbbell" class="icon-sm"></i>
-              <span>Rutinas</span>
-            </button>
-          </li>
-          <li>
-            <button class="nav-link px-3" [class.active]="activeSection() === 'progreso'" (click)="setSection('progreso')">
-              <i data-lucide="trending-up" class="icon-sm"></i>
+            <button type="button" class="nav-link px-3" [class.active]="activeSection() === 'progreso'" [attr.aria-current]="activeSection() === 'progreso' ? 'page' : null" (click)="setSection('progreso')">
               <span>Progreso</span>
             </button>
           </li>
           <li>
-            <button class="nav-link px-3" [class.active]="activeSection() === 'lecturas'" (click)="setSection('lecturas')">
-              <i data-lucide="book-open" class="icon-sm"></i>
+            <button type="button" class="nav-link px-3" [class.active]="activeSection() === 'rutinas'" [attr.aria-current]="activeSection() === 'rutinas' ? 'page' : null" (click)="setSection('rutinas')">
+              <span>Rutinas</span>
+            </button>
+          </li>
+          <li>
+            <button type="button" class="nav-link px-3" [class.active]="activeSection() === 'lecturas'" [attr.aria-current]="activeSection() === 'lecturas' ? 'page' : null" (click)="setSection('lecturas')">
               <span>Lecturas</span>
             </button>
           </li>
         </ul>
 
         <div class="user-menu-wrap flex items-center gap-2">
-          <!-- Botón interactivo de perfil y configuración estilo Claude -->
-          <button class="btn btn-user-profile" type="button" (click)="abrirModalConfig()"
-            title="Configuración de cuenta y perfil">
-            <span class="user-avatar-badge">
-              <i data-lucide="user" class="icon-xs"></i>
-            </span>
-            <span class="fw-semibold user-name-label">{{ authService.currentUser()?.nombre || 'Usuario' }}</span>
-            <i data-lucide="settings" class="icon-xs text-muted-custom"></i>
+          <button class="nav-settings-btn" type="button" (click)="abrirModalConfig()"
+            aria-label="Configuración" title="Configuración">
+            <i data-lucide="settings" class="nav-settings-icon"></i>
           </button>
         </div>
       </div>
@@ -56,273 +47,465 @@
 </header>
 
 <!-- Contenido principal -->
-<main class="container py-4">
+<main class="container py-4"
+  [class.inicio-active]="activeSection() === 'inicio' && !isInitialLoading() && !loadError()"
+  [class.lecturas-active]="activeSection() === 'lecturas' && !formLibroOpen() && !isInitialLoading() && !loadError()">
 
-  <!-- Skeleton Loader de precarga inicial con shimmer a 60 FPS -->
+  <!-- Estado de carga inicial -->
   @if (isInitialLoading()) {
-    <div class="dashboard-skeleton-view" aria-busy="true" aria-label="Cargando panel...">
-      <div class="mb-4">
-        <div class="skeleton-shimmer skeleton-title" style="width: 240px; height: 32px;"></div>
-        <div class="skeleton-shimmer skeleton-text" style="width: 380px;"></div>
+    <div class="smb-loading-state" aria-busy="true" aria-label="Cargando panel general">
+      <div class="dashboard-skeleton-view w-100">
+        <div class="mb-3">
+          <div class="skeleton-shimmer skeleton-title" style="width: 220px; height: 28px;"></div>
+          <div class="skeleton-shimmer skeleton-text" style="width: 320px;"></div>
+        </div>
+        <div class="grid grid-cols-3 mb-3 gap-3">
+          <div class="skeleton-shimmer skeleton-card p-3" style="height: 120px;"></div>
+          <div class="skeleton-shimmer skeleton-card p-3" style="height: 120px;"></div>
+          <div class="skeleton-shimmer skeleton-card p-3" style="height: 120px;"></div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div class="skeleton-shimmer skeleton-card p-3" style="height: 180px;"></div>
+          <div class="skeleton-shimmer skeleton-card p-3" style="height: 180px;"></div>
+        </div>
       </div>
-      <div class="grid grid-cols-3 mb-4 gap-4">
-        <div class="skeleton-shimmer skeleton-card p-4" style="height: 150px;"></div>
-        <div class="skeleton-shimmer skeleton-card p-4" style="height: 150px;"></div>
-        <div class="skeleton-shimmer skeleton-card p-4" style="height: 150px;"></div>
-      </div>
-      <div class="skeleton-shimmer skeleton-card p-4 mb-4" style="height: 110px;"></div>
-      <div class="grid grid-cols-2 gap-4">
-        <div class="skeleton-shimmer skeleton-card p-4" style="height: 240px;"></div>
-        <div class="skeleton-shimmer skeleton-card p-4" style="height: 240px;"></div>
-      </div>
+      <span>Cargando tu panel de bienestar...</span>
+    </div>
+  } @else if (loadError()) {
+    <div class="smb-error-state my-4" role="alert">
+      <i data-lucide="alert-circle" class="smb-error-icon icon-xl"></i>
+      <h2 class="smb-error-title">Error al cargar el panel</h2>
+      <p class="smb-error-desc">{{ loadError() }}</p>
+      <button type="button" class="smb-btn smb-btn-primary" (click)="cargarDatos()">
+        <i data-lucide="refresh-cw" class="icon-sm"></i>
+        <span>Reintentar</span>
+      </button>
     </div>
   } @else {
 
   <!-- SECCIÓN 1: INICIO / DASHBOARD -->
-  <section id="sec-inicio" class="app-section" [class.active]="activeSection() === 'inicio'">
-    <div class="mb-4">
-      <h1 class="h3 fw-bold mb-1 inline-flex items-center gap-2">
-        <i data-lucide="layout-dashboard" class="icon-primario"></i>
-        <span>Panel General</span>
-      </h1>
-      <p class="text-muted-custom">Resumen de actividad física y mental sincronizado con MongoDB.</p>
+  <section id="sec-inicio" class="app-section inicio-layout" [class.active]="activeSection() === 'inicio'">
+    <!-- Encabezado con acciones rápidas -->
+    <div class="inicio-header">
+      <div>
+        <h1 class="h3 fw-bold mb-1">Hola, {{ authService.currentUser()?.nombre || '@user' }}</h1>
+        <p class="inicio-subtitle mb-0">Resumen de tu actividad física y mental.</p>
+      </div>
+      <div class="inicio-header-actions">
+        <button type="button" class="smb-btn smb-btn-primary" (click)="irAEntrenarHoy()">
+          <span>Entrenar hoy</span>
+        </button>
+        <button type="button" class="smb-btn smb-btn-secondary" (click)="irARegistrarLectura()">
+          <span>Registrar lectura</span>
+        </button>
+      </div>
     </div>
 
-    <!-- Tarjeta de Enfoque Personal activo -->
-    <div class="card card-smb p-4 mb-4 focus-objective-card">
-      <div class="flex flex-wrap justify-between items-center gap-3">
-        <div class="flex items-start gap-3">
+    <!-- Fila 1: Tu enfoque personal (2/3) + Constancia semanal (1/3) -->
+    <div class="inicio-row-1">
+      <article class="smb-card inicio-focus-card">
+        <div class="inicio-focus-main">
           <div class="focus-icon-badge">
             <i data-lucide="target" class="icon-primario"></i>
           </div>
-          <div>
+          <div class="inicio-focus-copy">
             <div class="flex items-center gap-2 mb-1 flex-wrap">
-              <span class="small text-muted-custom text-uppercase fw-bold tracking-wider">Tu Enfoque Personal</span>
-              <span class="badge badge-smb-objetivo">{{ objetivoUsuario() }}</span>
+              <span class="inicio-kicker">Tu Enfoque Personal</span>
             </div>
-            <p class="small text-muted-custom mb-0">{{ guiaObjetivo().consejo }}</p>
+            <p class="inicio-focus-text mb-0">{{ guiaObjetivo().consejo }}</p>
           </div>
         </div>
-        <div class="flex items-center gap-2 flex-wrap">
-          <button class="btn btn-sm btn-smb-primary" (click)="setSection(guiaObjetivo().targetSection)">
-            <i [attr.data-lucide]="guiaObjetivo().iconoAccion" class="icon-xs"></i>
+        <div class="inicio-focus-actions">
+          <button type="button" class="smb-btn smb-btn-primary inicio-btn-action" (click)="setSection(guiaObjetivo().targetSection)">
             <span>{{ guiaObjetivo().accion }}</span>
           </button>
-          <button class="btn btn-sm btn-smb-secondary" (click)="abrirModalConfigConEnfoque()" title="Modificar tu objetivo de bienestar">
-            <i data-lucide="edit-3" class="icon-xs"></i>
+          <button type="button" class="smb-btn smb-btn-secondary inicio-btn-action" (click)="abrirModalConfigConEnfoque()" title="Modificar tu objetivo de bienestar">
+            <i data-lucide="edit-3" class="icon-sm"></i>
             <span>Modificar</span>
           </button>
         </div>
-      </div>
+      </article>
+
+      <article class="smb-card inicio-streak-card">
+        <div class="inicio-streak-top">
+          <div class="inicio-streak-heading">
+            <div class="inline-flex items-center gap-2">
+              <i data-lucide="calendar-check" class="icon-primario icon-sm"></i>
+              <h2 class="inicio-card-title mb-0">Constancia semanal</h2>
+            </div>
+            <p class="inicio-streak-sub mb-0">{{ constanciaSemanal().diasActivos }} de 7 días esta semana</p>
+          </div>
+        </div>
+        <div class="inicio-week-grid" aria-label="Días activos de lunes a domingo">
+          @for (dia of constanciaSemanal().dias; track dia.fecha) {
+            <div class="inicio-day-col">
+              <span class="inicio-day-label">{{ dia.letra }}</span>
+              <span class="inicio-day-cell"
+                [class.is-active]="dia.activo"
+                [class.is-today]="dia.esHoy"
+                [attr.title]="dia.fecha">
+                @if (dia.activo) {
+                  <i data-lucide="check" class="icon-xs"></i>
+                } @else if (dia.esHoy) {
+                  <span>Hoy</span>
+                } @else {
+                  <span>·</span>
+                }
+              </span>
+            </div>
+          }
+        </div>
+      </article>
     </div>
 
-    <!-- Tarjetas de métricas -->
-    <div class="grid grid-cols-3 mb-4">
-      <div class="stat-card h-100 flex flex-col justify-between">
-        <div>
-          <div class="flex justify-between items-start mb-2">
-            <span class="small text-muted-custom text-uppercase fw-semibold">Módulo Físico</span>
-            <div class="icon-badge badge-fisico">
-              <i data-lucide="dumbbell"></i>
-            </div>
+    <!-- Fila 2: Tres tarjetas de métricas -->
+    <div class="inicio-row-2" aria-label="Métricas de módulos">
+      <article class="smb-card smb-card--interactive inicio-kpi-card">
+        <div class="inicio-kpi-top">
+          <span class="inicio-kicker">Módulo Físico</span>
+          <div class="icon-badge badge-fisico">
+            <i data-lucide="dumbbell"></i>
           </div>
-          <h2 class="h3 fw-bold my-1">{{ rutinas().length }}</h2>
-          <p class="small text-muted-custom mb-3">Rutinas registradas</p>
         </div>
-        <button class="btn btn-sm btn-smb-secondary align-self-start" (click)="setSection('rutinas')">
-          <span>Ver rutinas</span>
-          <i data-lucide="arrow-right" class="icon-xs"></i>
-        </button>
-      </div>
+        <div class="inicio-kpi-body">
+          <div class="inicio-kpi-number">{{ inicioRutinas().length }}</div>
+          <p class="inicio-kpi-label mb-1">Rutinas registradas</p>
+          <p class="inicio-kpi-meta mb-0">
+            @if (inicioRutinas().length > 0) {
+              {{ totalEjercicios() }} {{ totalEjercicios() === 1 ? 'ejercicio' : 'ejercicios' }} en total
+            } @else {
+              Sin rutinas aún
+            }
+          </p>
+        </div>
+        <div class="inicio-card-footer">
+          <button type="button" class="smb-btn smb-btn-secondary w-100 inicio-btn-action" (click)="setSection('rutinas')">
+            <span>Ver rutinas</span>
+            <i data-lucide="arrow-right" class="icon-xs"></i>
+          </button>
+        </div>
+      </article>
 
-      <div class="stat-card h-100 flex flex-col justify-between">
-        <div>
-          <div class="flex justify-between items-start mb-2">
-            <span class="small text-muted-custom text-uppercase fw-semibold">Seguimiento Físico</span>
-            <div class="icon-badge badge-secundario">
-              <i data-lucide="flame" class="icon-primario"></i>
-            </div>
+      <article class="smb-card smb-card--interactive inicio-kpi-card">
+        <div class="inicio-kpi-top">
+          <span class="inicio-kicker">Seguimiento Físico</span>
+          <div class="icon-badge badge-secundario">
+            <i data-lucide="flame" class="icon-primario"></i>
           </div>
-          <h2 class="h3 fw-bold my-1">{{ sesiones().length }}</h2>
-          <p class="small text-muted-custom mb-3">Entrenamientos anotados</p>
         </div>
-        <button class="btn btn-sm btn-smb-secondary align-self-start" (click)="setSection('progreso')">
-          <span>Ver historial</span>
-          <i data-lucide="arrow-right" class="icon-xs"></i>
-        </button>
-      </div>
+        <div class="inicio-kpi-body">
+          <div class="inicio-kpi-number">{{ inicioSesiones().length }}</div>
+          <p class="inicio-kpi-label mb-1">Entrenamientos anotados</p>
+          <p class="inicio-kpi-meta mb-0">
+            @if (ultimaSesionResumen()) {
+              Última: {{ ultimaSesionResumen() }}
+            } @else {
+              Sin sesiones registradas
+            }
+          </p>
+        </div>
+        <div class="inicio-card-footer">
+          <button type="button" class="smb-btn smb-btn-secondary w-100 inicio-btn-action" (click)="setSection('progreso')">
+            <span>Ver historial</span>
+            <i data-lucide="arrow-right" class="icon-xs"></i>
+          </button>
+        </div>
+      </article>
 
-      <div class="stat-card h-100 flex flex-col justify-between">
-        <div>
-          <div class="flex justify-between items-start mb-2">
-            <span class="small text-muted-custom text-uppercase fw-semibold">Módulo Mental</span>
-            <div class="icon-badge badge-mental">
-              <i data-lucide="brain"></i>
-            </div>
+      <article class="smb-card smb-card--interactive inicio-kpi-card">
+        <div class="inicio-kpi-top">
+          <span class="inicio-kicker">Módulo Mental</span>
+          <div class="icon-badge badge-mental">
+            <i data-lucide="brain"></i>
           </div>
-          <h2 class="h3 fw-bold my-1">{{ libros().length }}</h2>
-          <p class="small text-muted-custom mb-3">Libros en seguimiento</p>
         </div>
-        <button class="btn btn-sm btn-smb-secondary align-self-start" (click)="setSection('lecturas')">
-          <span>Ver catálogo</span>
-          <i data-lucide="arrow-right" class="icon-xs"></i>
-        </button>
-      </div>
+        <div class="inicio-kpi-body">
+          <div class="inicio-kpi-number">{{ inicioLibros().length }}</div>
+          <p class="inicio-kpi-label mb-1">Libros en seguimiento</p>
+          <p class="inicio-kpi-meta mb-0">
+            @if (inicioLibros().length > 0) {
+              {{ conteoLibros().leyendo }} leyendo · {{ conteoLibros().pendiente }} pendiente · {{ conteoLibros().terminado }} terminado
+            } @else {
+              Sin libros registrados
+            }
+          </p>
+        </div>
+        <div class="inicio-card-footer">
+          <button type="button" class="smb-btn smb-btn-secondary w-100 inicio-btn-action" (click)="setSection('lecturas')">
+            <span>Ver catálogo</span>
+            <i data-lucide="arrow-right" class="icon-xs"></i>
+          </button>
+        </div>
+      </article>
     </div>
 
-    <!-- Banner de acceso rápido -->
-    <div class="card card-smb p-4">
-      <div class="flex items-center gap-2 mb-2">
-        <i data-lucide="sparkles" class="icon-primario"></i>
-        <h2 class="h5 fw-bold mb-0">Constancia diaria</h2>
-      </div>
-      <p class="text-muted-custom small mb-3">Registra tus entrenamientos y mantén un hábito continuo de lectura para fortalecer cuerpo y mente.</p>
-      <div class="flex flex-wrap gap-2">
-        <button class="btn btn-sm btn-smb-primary" (click)="setSection('rutinas')">
-          <i data-lucide="dumbbell" class="icon-sm"></i>
-          <span>Entrenar hoy</span>
-        </button>
-        <button class="btn btn-sm btn-smb-secondary" (click)="setSection('lecturas')">
-          <i data-lucide="book-open" class="icon-sm"></i>
-          <span>Explorar libros</span>
-        </button>
-      </div>
+    <!-- Fila 3: Rutina sugerida y Lectura en curso -->
+    <div class="inicio-row-3">
+      <article class="smb-card inicio-bottom-card">
+        <div class="inicio-bottom-header">
+          <div class="inline-flex items-center gap-2">
+            <i data-lucide="clipboard-list" class="icon-primario icon-sm"></i>
+            <h2 class="inicio-card-title mb-0">
+              @if (rutinaSugerida()) {
+                Rutina sugerida · {{ rutinaSugerida()!.nombre }}
+              } @else {
+                Rutina sugerida
+              }
+            </h2>
+          </div>
+        </div>
+
+        @if (rutinaSugerida()) {
+          <div class="inicio-bottom-content inicio-bottom-content--scroll">
+            @if (rutinaSugerida()!.descripcion) {
+              <p class="inicio-routine-desc">{{ rutinaSugerida()!.descripcion }}</p>
+            }
+            @if (rutinaSugerida()!.ejercicios && rutinaSugerida()!.ejercicios!.length > 0) {
+              <ul class="inicio-ej-list">
+                @for (ej of rutinaSugerida()!.ejercicios; track $index) {
+                  <li class="inicio-ej-item">
+                    <span class="inline-flex items-center gap-2">
+                      <i data-lucide="check" class="icon-exito icon-xs"></i>
+                      <span class="fw-semibold">{{ ej.nombre }}</span>
+                    </span>
+                    <span class="smb-badge">{{ ej.series }} × {{ ej.repeticiones }}</span>
+                  </li>
+                }
+              </ul>
+            } @else {
+              <p class="inicio-kpi-meta mb-0">Esta rutina aún no tiene ejercicios registrados.</p>
+            }
+          </div>
+          <div class="inicio-bottom-footer">
+            <button type="button" class="smb-btn smb-btn-primary inicio-btn-action" (click)="irACrearRutina()">
+              <span>Nueva rutina</span>
+            </button>
+            <button type="button" class="smb-btn smb-btn-secondary inicio-btn-action" (click)="setSection('rutinas')">
+              <span>Ver rutina</span>
+            </button>
+          </div>
+        } @else {
+          <div class="inicio-empty-body">
+            <h3 class="inicio-book-title">Sin rutinas registradas</h3>
+            <p class="inicio-book-desc">Crea tu primera rutina para recibir sugerencias de entrenamiento.</p>
+          </div>
+          <div class="inicio-bottom-footer">
+            <button type="button" class="smb-btn smb-btn-secondary inicio-btn-action" (click)="irACrearRutina()">
+              <span>Crear rutina</span>
+            </button>
+            <button type="button" class="smb-btn smb-btn-secondary inicio-btn-action" (click)="setSection('rutinas')">
+              <span>Ver rutinas</span>
+            </button>
+          </div>
+        }
+      </article>
+
+      <article class="smb-card inicio-bottom-card">
+        <div class="inicio-bottom-header">
+          <div class="inline-flex items-center gap-2">
+            <i data-lucide="book-open" class="icon-mental icon-sm"></i>
+            <h2 class="inicio-card-title mb-0">Lectura en curso</h2>
+          </div>
+        </div>
+
+        @if (lecturaEnCurso()) {
+          <div class="inicio-book-content">
+            <h3 class="inicio-book-title">{{ lecturaEnCurso()!.titulo }}</h3>
+            <p class="inicio-book-author">
+              {{ lecturaEnCurso()!.autor || 'Autor desconocido' }}
+              @if (lecturaEnCurso()!.categoria) {
+                <span>· {{ lecturaEnCurso()!.categoria }}</span>
+              }
+            </p>
+          </div>
+          <div class="inicio-bottom-footer inicio-bottom-footer--end">
+            <button type="button" class="smb-btn smb-btn-secondary inicio-btn-action" (click)="setSection('lecturas')">
+              <span>Ver lecturas</span>
+            </button>
+          </div>
+        } @else {
+          <div class="inicio-empty-body">
+            <h3 class="inicio-book-title">Sin libro en curso</h3>
+            <p class="inicio-book-desc">Marca un libro en estado leyendo para seguir tu avance desde aquí.</p>
+          </div>
+          <div class="inicio-bottom-footer inicio-bottom-footer--end">
+            <button type="button" class="smb-btn smb-btn-secondary inicio-btn-action" (click)="setSection('lecturas')">
+              <span>Ver lecturas</span>
+            </button>
+          </div>
+        }
+      </article>
     </div>
   </section>
 
   <!-- SECCIÓN 2: RUTINAS Y EJERCICIOS (MÓDULO FÍSICO) -->
   <section id="sec-rutinas" class="app-section" [class.active]="activeSection() === 'rutinas'">
-    <div class="flex flex-wrap justify-between items-center mb-4 gap-2">
+    <div class="module-header rutinas-header">
       <div>
-        <h1 class="h3 fw-bold mb-1 inline-flex items-center gap-2">
-          <i data-lucide="dumbbell" class="icon-primario"></i>
-          <span>Módulo Físico: Rutinas</span>
-        </h1>
-        <p class="text-muted-custom mb-0">Crea tus rutinas y organiza los ejercicios correspondientes.</p>
+        <h1 class="rutinas-title mb-1">Aquí armas tu entrenamiento</h1>
+        <p class="module-subtitle mb-0">Crea tus rutinas, organiza los ejercicios y registra sesiones completadas en un clic.</p>
       </div>
-      <button class="btn btn-sm btn-smb-primary" type="button" (click)="toggleFormRutina()">
-        <i data-lucide="plus-circle" class="icon-sm"></i>
+      <button class="smb-btn smb-btn-primary" type="button" (click)="toggleFormRutina()">
         <span>Nueva rutina</span>
       </button>
     </div>
 
     @if (alertRutinas()) {
       <div [class]="'alert alert-' + alertRutinas()!.tipo" role="alert">
-        <i data-lucide="check-circle" class="icon-sm"></i>
         <span>{{ alertRutinas()!.mensaje }}</span>
       </div>
     }
 
-    <!-- Formulario para agregar rutina -->
-    <div class="collapse mb-4" [class.show]="formRutinaOpen()">
-      <div class="card card-smb p-4">
-        <h2 class="h6 fw-bold mb-3 inline-flex items-center gap-2">
-          <i data-lucide="plus" class="icon-sm icon-primario"></i>
-          <span>Crear nueva rutina</span>
-        </h2>
+    <!-- Formulario para agregar rutina (colapsado por defecto) -->
+    @if (formRutinaOpen()) {
+      <div class="smb-card mb-4">
+        <h2 class="rutinas-form-title mb-3">Crear nueva rutina</h2>
         <form (ngSubmit)="guardarRutina()">
-          <div class="form-group mb-3">
-            <label for="rutinas-nombre" class="form-label small">Nombre de la rutina</label>
-            <input type="text" class="form-control" id="rutinas-nombre" name="nombre"
+          <div class="smb-form-group mb-3">
+            <label for="rutinas-nombre" class="smb-label">Nombre de la rutina</label>
+            <input type="text" class="smb-input" id="rutinas-nombre" name="nombre"
               [(ngModel)]="nuevaRutina.nombre" placeholder="Ej. Piernas y Abdomen" required>
           </div>
-          <div class="form-group mb-3">
-            <label for="rutinas-descripcion" class="form-label small">Descripción</label>
-            <input type="text" class="form-control" id="rutinas-descripcion" name="descripcion"
+          <div class="smb-form-group mb-3">
+            <label for="rutinas-descripcion" class="smb-label">Descripción</label>
+            <input type="text" class="smb-input" id="rutinas-descripcion" name="descripcion"
               [(ngModel)]="nuevaRutina.descripcion" placeholder="Ej. 45 minutos enfocados en tren inferior">
           </div>
-          <div class="flex gap-2">
-            <button type="submit" class="btn btn-sm btn-smb-primary">
-              <i data-lucide="check" class="icon-sm"></i>
+          <div class="rutinas-form-actions">
+            <button type="submit" class="smb-btn smb-btn-secondary">
               <span>Guardar rutina</span>
             </button>
-            <button type="button" class="btn btn-sm btn-smb-secondary" (click)="toggleFormRutina()">
-              <i data-lucide="x" class="icon-sm"></i>
+            <button type="button" class="smb-btn smb-btn-secondary" (click)="toggleFormRutina()">
               <span>Cancelar</span>
             </button>
           </div>
         </form>
       </div>
-    </div>
+    }
 
     <!-- Contenedor de rutinas -->
-    <div class="grid grid-cols-2">
+    <div class="rutinas-grid">
       @if (rutinas().length === 0) {
-        <div class="col-12" style="grid-column: 1 / -1;">
-          <div class="card card-smb p-5 text-center text-muted-custom empty-state-box">
-            <div class="empty-state-icon-wrap mx-auto mb-3">
-              <i data-lucide="dumbbell" class="icon-xl icon-primario"></i>
-            </div>
-            <h3 class="h6 fw-bold text-white mb-2">Comienza tu plan para: {{ objetivoUsuario() }}</h3>
-            <p class="small text-muted-custom mb-3 mx-auto" style="max-width: 480px;">
-              Aún no has diseñado tu primera rutina física. Estructura una serie de ejercicios que impulse tu bienestar diario.
-            </p>
-            <button class="btn btn-sm btn-smb-primary" type="button" (click)="toggleFormRutina()">
-              <i data-lucide="plus-circle" class="icon-sm"></i>
-              <span>Diseñar primera rutina</span>
-            </button>
-          </div>
+        <div class="smb-empty-state module-span-all">
+          <h3 class="smb-empty-title">Aún no tienes rutinas</h3>
+          <p class="smb-empty-desc">
+            Crea tu primera rutina para organizar ejercicios y registrar tus entrenamientos en un clic.
+          </p>
+          <button class="smb-btn smb-btn-secondary" type="button" (click)="toggleFormRutina()">
+            <span>Nueva rutina</span>
+          </button>
         </div>
       }
 
       @for (rutina of rutinas(); track rutina._id) {
-        <div class="card card-smb p-4 h-100 flex flex-col justify-between">
-          <div>
-            <div class="flex justify-between items-start mb-2 gap-2">
-              <h3 class="h5 fw-bold mb-0 inline-flex items-center gap-2">
-                <i data-lucide="dumbbell" class="icon-primario icon-sm"></i>
-                <span>{{ rutina.nombre }}</span>
-              </h3>
-              <div class="inline-flex items-center gap-2">
-                <button class="btn btn-sm btn-smb-secondary" (click)="abrirModalEjercicio(rutina)">
-                  <i data-lucide="plus" class="icon-xs"></i>
-                  <span>Ejercicio</span>
-                </button>
-                <button class="btn btn-sm btn-smb-secondary text-danger p-2" title="Eliminar rutina" (click)="eliminarRutina(rutina)">
-                  <i data-lucide="trash-2" class="icon-xs"></i>
-                </button>
+        <article class="smb-card smb-card--interactive module-card">
+          <div class="module-card-body">
+            <div class="module-card-header rutinas-card-header">
+              <div>
+                <h2 class="rutinas-card-title mb-1">{{ rutina.nombre }}</h2>
+                <p class="rutinas-card-count mb-0">
+                  {{ rutina.ejercicios?.length || 0 }}
+                  {{ (rutina.ejercicios?.length || 0) === 1 ? 'ejercicio' : 'ejercicios' }}
+                </p>
+              </div>
+              <div class="rutinas-header-actions">
+                @if (confirmandoEliminarRutinaId() === rutina._id) {
+                  <button type="button" class="smb-btn smb-btn-secondary" (click)="eliminarRutina(rutina)">
+                    <span>Confirmar</span>
+                  </button>
+                  <button type="button" class="smb-btn smb-btn-secondary" (click)="cancelarConfirmacionEliminarRutina()">
+                    <span>Cancelar</span>
+                  </button>
+                } @else {
+                  <button type="button" class="smb-btn-icon module-btn-danger"
+                    aria-label="Eliminar rutina" title="Eliminar rutina"
+                    (click)="iniciarConfirmacionEliminarRutina(rutina)">
+                    <i data-lucide="trash-2" class="icon-xs"></i>
+                  </button>
+                }
               </div>
             </div>
 
             @if (rutina.descripcion) {
-              <p class="small text-muted-custom mb-3">{{ rutina.descripcion }}</p>
+              <p class="module-card-desc mb-0">{{ rutina.descripcion }}</p>
             }
 
-            <ul class="list-unstyled small mb-0">
-              @if (!rutina.ejercicios || rutina.ejercicios.length === 0) {
-                <li class="text-muted-custom fst-italic py-2">Sin ejercicios agregados.</li>
-              }
-              @for (ej of rutina.ejercicios; track $index) {
-                <li class="py-2 border-top flex justify-between items-center">
-                  <span class="inline-flex items-center gap-2">
-                    <i data-lucide="check" class="icon-exito icon-xs"></i>
-                    <strong class="text-body">{{ ej.nombre }}</strong>
-                    <span class="badge badge-light">{{ ej.series }} × {{ ej.repeticiones }}</span>
-                  </span>
-                  @if (ej.notas) {
-                    <span class="text-muted-custom ms-2 small">{{ ej.notas }}</span>
-                  }
-                </li>
-              }
-            </ul>
+            @if (!rutina.ejercicios || rutina.ejercicios.length === 0) {
+              <div class="module-empty-inline rutinas-empty-ej">
+                <span>Esta rutina aún no tiene ejercicios.</span>
+              </div>
+            } @else {
+              <ul class="rutinas-ej-list">
+                @for (ej of rutina.ejercicios; track $index) {
+                  <li class="rutinas-ej-item">
+                    <div class="rutinas-ej-main">
+                      <i data-lucide="check" class="icon-exito icon-xs flex-shrink-0"></i>
+                      <span class="rutinas-ej-name">{{ ej.nombre }}</span>
+                      <span class="rutinas-ej-meta">{{ ej.series }} × {{ ej.repeticiones }}</span>
+                    </div>
+                    @if (ej.notas) {
+                      <span class="module-ej-note">{{ ej.notas }}</span>
+                    }
+                  </li>
+                }
+              </ul>
+            }
           </div>
-        </div>
+
+          <div class="rutinas-card-bottom">
+            @if (ultimaVezRutina(rutina)) {
+              <p class="rutinas-last-date mb-0">Última vez: {{ ultimaVezRutina(rutina) }}</p>
+            }
+            <div class="rutinas-card-footer">
+              <button type="button" class="smb-btn smb-btn-secondary" (click)="abrirModalEjercicio(rutina)">
+                <span>Agregar ejercicio</span>
+              </button>
+
+              @if (yaRegistradaHoy(rutina)) {
+                <button type="button" class="smb-btn smb-btn-secondary" disabled>
+                  <span>Registrada hoy</span>
+                </button>
+              } @else if (confirmandoCompletarId() === rutina._id) {
+                <div class="rutinas-confirm-pair">
+                  <button type="button" class="smb-btn smb-btn-secondary"
+                    [disabled]="completandoRutinaId() === rutina._id"
+                    (click)="confirmarCompletarHoy(rutina)">
+                    <span>Confirmar</span>
+                  </button>
+                  <button type="button" class="smb-btn smb-btn-secondary"
+                    [disabled]="completandoRutinaId() === rutina._id"
+                    (click)="cancelarConfirmacionCompletar()">
+                    <span>Cancelar</span>
+                  </button>
+                </div>
+              } @else if (errorCompletarRutinaId() === rutina._id) {
+                <button type="button" class="smb-btn smb-btn-secondary"
+                  [disabled]="completandoRutinaId() === rutina._id"
+                  (click)="confirmarCompletarHoy(rutina)">
+                  <span>Reintentar</span>
+                </button>
+              } @else {
+                <button type="button" class="smb-btn smb-btn-secondary"
+                  [disabled]="completandoRutinaId() === rutina._id"
+                  (click)="iniciarConfirmacionCompletar(rutina)">
+                  <span>Completar hoy</span>
+                </button>
+              }
+            </div>
+          </div>
+        </article>
       }
     </div>
   </section>
 
   <!-- SECCIÓN 3: PROGRESO (MÓDULO FÍSICO) -->
   <section id="sec-progreso" class="app-section" [class.active]="activeSection() === 'progreso'">
-    <div class="flex flex-wrap justify-between items-center mb-4 gap-2">
+    <div class="module-header progreso-header">
       <div>
-        <h1 class="h3 fw-bold mb-1 inline-flex items-center gap-2">
-          <i data-lucide="trending-up" class="icon-primario"></i>
-          <span>Módulo Físico: Progreso</span>
-        </h1>
-        <p class="text-muted-custom mb-0">Registra tus sesiones completadas y controla tu peso corporal.</p>
+        <h1 class="h3 fw-bold mb-1">¡Aquí verás lo que has cumplido!</h1>
+        <p class="module-subtitle mb-0">Registra tus sesiones completadas y controla tu peso corporal.</p>
       </div>
-      <button class="btn btn-sm btn-smb-primary" type="button" (click)="toggleFormProgreso()">
-        <i data-lucide="plus-circle" class="icon-sm"></i>
+      <button class="smb-btn smb-btn-primary" type="button" (click)="toggleFormProgreso()">
         <span>Registrar sesión</span>
       </button>
     </div>
@@ -334,323 +517,368 @@
       </div>
     }
 
-    <!-- Formulario de nuevo registro -->
-    <div class="collapse mb-4" [class.show]="formProgresoOpen()">
-      <div class="card card-smb p-4">
-        <h2 class="h6 fw-bold mb-3 inline-flex items-center gap-2">
-          <i data-lucide="calendar-plus" class="icon-sm icon-primario"></i>
-          <span>Anotar entrenamiento realizado</span>
-        </h2>
+    <!-- Formulario de nuevo registro (colapsado por defecto) -->
+    @if (formProgresoOpen()) {
+      <div class="smb-card mb-4">
+        <h2 class="h6 fw-bold mb-3">Anotar entrenamiento realizado</h2>
         <form (ngSubmit)="guardarSesion()">
-          <div class="grid grid-cols-3 mb-3">
-            <div class="form-group mb-0">
-              <label for="progreso-fecha" class="form-label small">
-                <i data-lucide="calendar" class="icon-xs text-muted-custom"></i>
-                <span>Fecha</span>
-              </label>
-              <input type="date" class="form-control" id="progreso-fecha" name="fecha"
+          <div class="module-grid-3 mb-3">
+            <div class="smb-form-group">
+              <label for="progreso-fecha" class="smb-label">Fecha</label>
+              <input type="date" class="smb-input" id="progreso-fecha" name="fecha"
                 [(ngModel)]="nuevaSesion.fecha" required>
             </div>
-            <div class="form-group mb-0">
-              <label for="progreso-rutina-select" class="form-label small">
-                <i data-lucide="dumbbell" class="icon-xs text-muted-custom"></i>
-                <span>Rutina completada</span>
-              </label>
-              <select class="form-select" id="progreso-rutina-select" name="rutina" [(ngModel)]="nuevaSesion.rutina">
+            <div class="smb-form-group">
+              <label for="progreso-rutina-select" class="smb-label">Rutina completada</label>
+              <select class="smb-select" id="progreso-rutina-select" name="rutina" [(ngModel)]="nuevaSesion.rutina">
                 <option value="">(Sin rutina fija / General)</option>
                 @for (r of rutinas(); track r._id) {
                   <option [value]="r.nombre">{{ r.nombre }}</option>
                 }
               </select>
             </div>
-            <div class="form-group mb-0">
-              <label for="progreso-peso" class="form-label small">
-                <i data-lucide="scale" class="icon-xs text-muted-custom"></i>
-                <span>Peso corporal (kg, opcional)</span>
-              </label>
-              <input type="number" step="0.1" class="form-control" id="progreso-peso" name="peso"
+            <div class="smb-form-group">
+              <label for="progreso-peso" class="smb-label">Peso corporal (kg, opcional)</label>
+              <input type="number" step="0.1" class="smb-input" id="progreso-peso" name="peso"
                 [(ngModel)]="nuevaSesion.peso" placeholder="Ej. 70.5">
             </div>
           </div>
-          <div class="form-group mb-3">
-            <label for="progreso-notas" class="form-label small">
-              <i data-lucide="file-text" class="icon-xs text-muted-custom"></i>
-              <span>Notas de la sesión</span>
-            </label>
-            <input type="text" class="form-control" id="progreso-notas" name="notas"
+          <div class="smb-form-group mb-3">
+            <label for="progreso-notas" class="smb-label">Notas de la sesión</label>
+            <input type="text" class="smb-input" id="progreso-notas" name="notas"
               [(ngModel)]="nuevaSesion.notas" placeholder="Ej. Buenas sensaciones en sentadillas">
           </div>
-          <div class="flex gap-2">
-            <button type="submit" class="btn btn-sm btn-smb-primary">
-              <i data-lucide="check" class="icon-sm"></i>
+          <div class="progreso-form-actions">
+            <button type="submit" class="smb-btn smb-btn-primary">
               <span>Guardar progreso</span>
             </button>
-            <button type="button" class="btn btn-sm btn-smb-secondary" (click)="toggleFormProgreso()">
-              <i data-lucide="x" class="icon-sm"></i>
+            <button type="button" class="smb-btn smb-btn-secondary" (click)="toggleFormProgreso()">
               <span>Cancelar</span>
             </button>
           </div>
         </form>
       </div>
+    }
+
+    <!-- Tres tarjetas de resumen -->
+    <div class="progreso-summary-grid" aria-label="Resumen de progreso">
+      <article class="smb-card progreso-summary-card">
+        <div class="progreso-summary-top">
+          <span class="inicio-kicker">Sesiones este mes</span>
+          <div class="icon-badge badge-secundario">
+            <i data-lucide="flame" class="icon-primario"></i>
+          </div>
+        </div>
+        <div class="progreso-summary-bottom">
+          <span class="progreso-summary-value">{{ sesionesEsteMes().total }}</span>
+          <span class="progreso-summary-sub">{{ sesionesEsteMes().mesLabel }}</span>
+        </div>
+      </article>
+
+      <article class="smb-card progreso-summary-card">
+        <div class="progreso-summary-top">
+          <span class="inicio-kicker">Último peso corporal</span>
+          <div class="icon-badge badge-secundario">
+            <i data-lucide="scale"></i>
+          </div>
+        </div>
+        <div class="progreso-summary-bottom">
+          @if (ultimoPesoCorporal()) {
+            <span class="progreso-summary-value">{{ ultimoPesoCorporal()!.peso }} kg</span>
+            <span class="progreso-summary-sub">{{ ultimoPesoCorporal()!.fecha }}</span>
+          } @else {
+            <span class="progreso-summary-value">Sin datos</span>
+            <span class="progreso-summary-sub">Registra tu peso</span>
+          }
+        </div>
+      </article>
+
+      <article class="smb-card progreso-summary-card">
+        <div class="progreso-summary-top">
+          <span class="inicio-kicker">Rutina más frecuente</span>
+          <div class="icon-badge badge-fisico">
+            <i data-lucide="dumbbell"></i>
+          </div>
+        </div>
+        <div class="progreso-summary-bottom">
+          @if (rutinaMasFrecuente()) {
+            <span class="progreso-summary-value">{{ rutinaMasFrecuente()!.nombre }}</span>
+            <span class="progreso-summary-sub">
+              {{ rutinaMasFrecuente()!.cantidad }} {{ rutinaMasFrecuente()!.cantidad === 1 ? 'sesión' : 'sesiones' }}
+            </span>
+          } @else {
+            <span class="progreso-summary-value">Sin datos</span>
+            <span class="progreso-summary-sub">0 sesiones</span>
+          }
+        </div>
+      </article>
     </div>
 
-    <!-- Tabla de historial -->
-    <div class="card card-smb p-0 overflow-hidden">
-      <div class="table-responsive">
-        <table class="table-smb mb-0">
-          <thead>
-            <tr>
-              <th scope="col">
-                <span class="inline-flex items-center gap-1">
-                  <i data-lucide="calendar" class="icon-xs text-muted-custom"></i>
-                  <span>Fecha</span>
-                </span>
-              </th>
-              <th scope="col">
-                <span class="inline-flex items-center gap-1">
-                  <i data-lucide="dumbbell" class="icon-xs text-muted-custom"></i>
-                  <span>Rutina</span>
-                </span>
-              </th>
-              <th scope="col">
-                <span class="inline-flex items-center gap-1">
-                  <i data-lucide="scale" class="icon-xs text-muted-custom"></i>
-                  <span>Peso</span>
-                </span>
-              </th>
-              <th scope="col">
-                <span class="inline-flex items-center gap-1">
-                  <i data-lucide="file-text" class="icon-xs text-muted-custom"></i>
-                  <span>Notas</span>
-                </span>
-              </th>
-              <th scope="col" class="text-end">
-                <span class="inline-flex items-center gap-1">
-                  <i data-lucide="settings" class="icon-xs text-muted-custom"></i>
-                  <span>Acción</span>
-                </span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            @if (sesiones().length === 0) {
-              <tr>
-                <td colspan="5" class="text-center text-muted-custom py-5">
-                  <div class="py-2">
-                    <div class="empty-state-icon-wrap mx-auto mb-3">
-                      <i data-lucide="flame" class="icon-xl icon-primario"></i>
-                    </div>
-                    <h4 class="h6 fw-bold text-white mb-2">Tu historial está listo para avanzar hacia {{ objetivoUsuario() }}</h4>
-                    <p class="small text-muted-custom mb-3 mx-auto" style="max-width: 440px;">
-                      Cada sesión completada consolida tu disciplina. Anota tu primer entrenamiento con tu peso y sensaciones.
-                    </p>
-                    <button class="btn btn-sm btn-smb-primary" type="button" (click)="toggleFormProgreso()">
-                      <i data-lucide="plus-circle" class="icon-sm"></i>
-                      <span>Registrar primera sesión</span>
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            }
-
-            @for (item of sesiones(); track item._id) {
-              <tr>
-                <td>
-                  <span class="d-inline-flex align-items-center gap-1 font-monospace small">
-                    <i data-lucide="calendar" class="icon-xs text-muted-custom"></i>
-                    <span>{{ item.fecha ? ('' + item.fecha).split('T')[0] : '-' }}</span>
-                  </span>
-                </td>
-                <td>
-                  <span class="d-inline-flex align-items-center gap-1 fw-semibold">
-                    <i data-lucide="dumbbell" class="icon-xs text-muted-custom"></i>
-                    <span>{{ item.rutina || '(General)' }}</span>
-                  </span>
-                </td>
-                <td>
-                  @if (item.peso) {
-                    <span class="badge text-bg-light border text-secondary">
-                      <i data-lucide="scale" class="icon-xs me-1"></i>{{ item.peso }} kg
-                    </span>
-                  } @else {
-                    <span class="text-muted-custom">-</span>
-                  }
-                </td>
-                <td class="small text-muted-custom">{{ item.notas || '-' }}</td>
-                <td class="text-end">
-                  <button class="btn btn-sm btn-smb-secondary py-1 px-2 text-danger" title="Eliminar registro"
-                    (click)="eliminarSesion(item)">
-                    <i data-lucide="trash-2" class="icon-xs"></i>
-                    <span class="d-none d-md-inline ms-1 small">Eliminar</span>
-                  </button>
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
+    <!-- Historial de sesiones -->
+    <div class="smb-card progreso-history-card overflow-hidden">
+      <div class="progreso-toolbar">
+        <div class="progreso-toolbar-left">
+          <h2 class="progreso-toolbar-title mb-0">Historial de sesiones</h2>
+          @if (sesiones().length > 0) {
+            <div class="progreso-filter-chips" role="group" aria-label="Filtrar sesiones por rutina">
+              @for (f of filtrosProgreso(); track f.key) {
+                <button type="button" class="smb-chip"
+                  [class.active]="filtroRutinaProgreso() === f.key"
+                  (click)="setFiltroProgreso(f.key)">
+                  {{ f.label }}
+                </button>
+              }
+            </div>
+          }
+        </div>
+        <span class="progreso-count-label">
+          {{ sesionesFiltradas().length }} {{ sesionesFiltradas().length === 1 ? 'registro' : 'registros' }}
+        </span>
       </div>
+
+      @if (sesiones().length === 0) {
+        <div class="p-4">
+          <div class="smb-empty-state">
+            <div class="smb-empty-icon">
+              <i data-lucide="flame" class="icon-xl icon-primario"></i>
+            </div>
+            <h3 class="smb-empty-title">Aún no registras sesiones</h3>
+            <p class="smb-empty-desc">
+              Anota tu primer entrenamiento con tu peso y sensaciones para seguir tu evolución.
+            </p>
+            <button class="smb-btn smb-btn-secondary" type="button" (click)="toggleFormProgreso()">
+              <span>Registrar sesión</span>
+            </button>
+          </div>
+        </div>
+      } @else if (sesionesFiltradas().length === 0) {
+        <div class="p-4">
+          <div class="smb-empty-state">
+            <h3 class="smb-empty-title">Sin sesiones para este filtro</h3>
+            <p class="smb-empty-desc">No hay entrenamientos registrados bajo la rutina seleccionada.</p>
+            <button class="smb-btn smb-btn-secondary" type="button" (click)="setFiltroProgreso('todas')">
+              <span>Ver todas</span>
+            </button>
+          </div>
+        </div>
+      } @else {
+        <div class="table-responsive">
+          <table class="table-smb mb-0">
+            <thead>
+              <tr>
+                <th scope="col">Fecha</th>
+                <th scope="col">Rutina</th>
+                <th scope="col">Peso</th>
+                <th scope="col">Notas</th>
+                <th scope="col" class="text-end">Acción</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of sesionesFiltradas(); track item._id) {
+                <tr>
+                  <td class="font-monospace">{{ item.fecha ? ('' + item.fecha).split('T')[0] : '-' }}</td>
+                  <td class="fw-semibold">{{ item.rutina || '(General)' }}</td>
+                  <td>{{ parsePesoValido(item.peso) !== null ? parsePesoValido(item.peso) + ' kg' : '-' }}</td>
+                  <td class="progreso-notas-cell">{{ item.notas || '-' }}</td>
+                  <td class="text-end">
+                    <button type="button" class="smb-btn-icon module-btn-danger"
+                      aria-label="Eliminar sesión" title="Eliminar sesión"
+                      (click)="eliminarSesion(item)">
+                      <i data-lucide="trash-2" class="icon-xs"></i>
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
     </div>
   </section>
 
   <!-- SECCIÓN 4: LECTURAS (MÓDULO MENTAL) -->
   <section id="sec-lecturas" class="app-section" [class.active]="activeSection() === 'lecturas'">
-    <div class="flex flex-wrap justify-between items-center mb-4 gap-2">
+    <div class="module-header lecturas-header">
       <div>
-        <h1 class="h3 fw-bold mb-1 inline-flex items-center gap-2">
-          <i data-lucide="brain" class="icon-mental"></i>
-          <span>Módulo Mental: Libros y Hábitos</span>
-        </h1>
-        <p class="text-muted-custom mb-0">Catálogo de lecturas y seguimiento de tu estado de lectura.</p>
+        <h1 class="lecturas-title mb-1">Aquí alimentas tu mente</h1>
+        <p class="module-subtitle mb-0">Lleva el registro de lo que lees y de cómo avanzas.</p>
       </div>
-      <button class="btn btn-sm btn-smb-primary" type="button" (click)="toggleFormLibro()">
-        <i data-lucide="plus-circle" class="icon-sm"></i>
+      <button class="smb-btn smb-btn-primary" type="button" (click)="toggleFormLibro()">
         <span>Nuevo libro</span>
       </button>
     </div>
 
     @if (alertLecturas()) {
       <div [class]="'alert alert-' + alertLecturas()!.tipo" role="alert">
-        <i data-lucide="check-circle" class="icon-sm"></i>
         <span>{{ alertLecturas()!.mensaje }}</span>
       </div>
     }
 
-    <!-- Formulario para agregar nuevo libro -->
-    <div class="collapse mb-4" [class.show]="formLibroOpen()">
-      <div class="card card-smb p-4">
-        <h2 class="h6 fw-bold mb-3 inline-flex items-center gap-2">
-          <i data-lucide="book-plus" class="icon-sm icon-mental"></i>
-          <span>Registrar nueva lectura</span>
-        </h2>
+    <!-- Formulario para agregar nuevo libro (colapsado por defecto) -->
+    @if (formLibroOpen()) {
+      <div class="smb-card mb-4">
+        <h2 class="lecturas-form-title mb-3">Registrar nueva lectura</h2>
         <form (ngSubmit)="guardarLibro()">
-          <div class="grid grid-cols-2 mb-3">
-            <div class="form-group mb-0">
-              <label for="libro-titulo" class="form-label small">
-                <i data-lucide="book" class="icon-xs text-muted-custom"></i>
-                <span>Título del libro *</span>
-              </label>
-              <input type="text" class="form-control" id="libro-titulo" name="titulo"
+          <div class="module-grid-2 mb-3">
+            <div class="smb-form-group">
+              <label for="libro-titulo" class="smb-label">Título del libro *</label>
+              <input type="text" class="smb-input" id="libro-titulo" name="titulo"
                 [(ngModel)]="nuevoLibro.titulo" placeholder="Ej. El Hombre en Busca de Sentido" required>
             </div>
-            <div class="form-group mb-0">
-              <label for="libro-autor" class="form-label small">
-                <i data-lucide="user" class="icon-xs text-muted-custom"></i>
-                <span>Autor</span>
-              </label>
-              <input type="text" class="form-control" id="libro-autor" name="autor"
+            <div class="smb-form-group">
+              <label for="libro-autor" class="smb-label">Autor</label>
+              <input type="text" class="smb-input" id="libro-autor" name="autor"
                 [(ngModel)]="nuevoLibro.autor" placeholder="Ej. Viktor Frankl">
             </div>
           </div>
-          <div class="grid grid-cols-2 mb-3">
-            <div class="form-group mb-0">
-              <label for="libro-categoria" class="form-label small">
-                <i data-lucide="tag" class="icon-xs text-muted-custom"></i>
-                <span>Categoría</span>
-              </label>
-              <input type="text" class="form-control" id="libro-categoria" name="categoria"
+          <div class="module-grid-2 mb-3">
+            <div class="smb-form-group">
+              <label for="libro-categoria" class="smb-label">Categoría</label>
+              <input type="text" class="smb-input" id="libro-categoria" name="categoria"
                 [(ngModel)]="nuevoLibro.categoria" placeholder="Ej. Filosofía, Hábitos, Mentalidad">
             </div>
-            <div class="form-group mb-0">
-              <label for="libro-estado" class="form-label small">
-                <i data-lucide="clock" class="icon-xs text-muted-custom"></i>
-                <span>Estado inicial</span>
-              </label>
-              <select class="form-select" id="libro-estado" name="estado" [(ngModel)]="nuevoLibro.estado">
+            <div class="smb-form-group">
+              <label for="libro-estado" class="smb-label">Estado inicial</label>
+              <select class="smb-select" id="libro-estado" name="estado" [(ngModel)]="nuevoLibro.estado">
                 <option value="pendiente">Pendiente</option>
                 <option value="leyendo">Leyendo</option>
                 <option value="terminado">Terminado</option>
               </select>
             </div>
           </div>
-          <div class="form-group mb-3">
-            <label for="libro-descripcion" class="form-label small">
-              <i data-lucide="file-text" class="icon-xs text-muted-custom"></i>
-              <span>Descripción o notas (opcional)</span>
-            </label>
-            <input type="text" class="form-control" id="libro-descripcion" name="descripcion"
+          <div class="smb-form-group mb-3">
+            <label for="libro-descripcion" class="smb-label">Descripción o notas (opcional)</label>
+            <input type="text" class="smb-input" id="libro-descripcion" name="descripcion"
               [(ngModel)]="nuevoLibro.descripcion" placeholder="Ej. Reflexiones sobre el propósito y la resiliencia personal">
           </div>
-          <div class="flex gap-2">
-            <button type="submit" class="btn btn-sm btn-smb-primary">
-              <i data-lucide="check" class="icon-sm"></i>
+          <div class="lecturas-form-actions">
+            <button type="submit" class="smb-btn smb-btn-secondary">
               <span>Guardar libro</span>
             </button>
-            <button type="button" class="btn btn-sm btn-smb-secondary" (click)="toggleFormLibro()">
-              <i data-lucide="x" class="icon-sm"></i>
+            <button type="button" class="smb-btn smb-btn-secondary" (click)="toggleFormLibro()">
               <span>Cancelar</span>
             </button>
           </div>
         </form>
       </div>
-    </div>
+    }
+
+    <!-- Barra de filtros y búsqueda -->
+    @if (libros().length > 0) {
+      <div class="lecturas-toolbar">
+        <div class="lecturas-filter-chips" role="group" aria-label="Filtrar libros por estado">
+          <button type="button" class="smb-chip"
+            [class.active]="filtroEstadoLecturas() === 'todos'"
+            (click)="setFiltroEstadoLecturas('todos')">
+            Todos ({{ conteosLecturas().todos }})
+          </button>
+          <button type="button" class="smb-chip"
+            [class.active]="filtroEstadoLecturas() === 'leyendo'"
+            (click)="setFiltroEstadoLecturas('leyendo')">
+            Leyendo ({{ conteosLecturas().leyendo }})
+          </button>
+          <button type="button" class="smb-chip"
+            [class.active]="filtroEstadoLecturas() === 'pendiente'"
+            (click)="setFiltroEstadoLecturas('pendiente')">
+            Pendiente ({{ conteosLecturas().pendiente }})
+          </button>
+          <button type="button" class="smb-chip"
+            [class.active]="filtroEstadoLecturas() === 'terminado'"
+            (click)="setFiltroEstadoLecturas('terminado')">
+            Terminado ({{ conteosLecturas().terminado }})
+          </button>
+        </div>
+
+        <label class="lecturas-search-wrap">
+          <i data-lucide="search" class="lecturas-search-icon icon-sm"></i>
+          <input type="search" class="smb-input lecturas-search-input"
+            aria-label="Buscar por título, autor o categoría"
+            placeholder="Buscar por título, autor o categoría"
+            [ngModel]="busquedaLecturas()"
+            (ngModelChange)="busquedaLecturas.set($event)">
+        </label>
+      </div>
+    }
 
     <!-- Catálogo de libros -->
-    <div class="grid grid-cols-3">
+    <div class="lecturas-grid">
       @if (libros().length === 0) {
-        <div class="col-12" style="grid-column: 1 / -1;">
-          <div class="card card-smb p-5 text-center text-muted-custom empty-state-box">
-            <div class="empty-state-icon-wrap mx-auto mb-3">
-              <i data-lucide="book-open" class="icon-xl icon-mental"></i>
-            </div>
-            <h3 class="h6 fw-bold text-white mb-2">Nutre tu mente para: {{ objetivoUsuario() }}</h3>
-            <p class="small text-muted-custom mb-3 mx-auto" style="max-width: 480px;">
-              El hábito de la lectura fortalece tu enfoque cognitivo. Agrega un libro que estés leyendo o inicia con lecturas recomendadas de bienestar.
-            </p>
-            <div class="flex justify-center gap-2 flex-wrap">
-              <button class="btn btn-sm btn-smb-primary" (click)="toggleFormLibro()">
-                <i data-lucide="plus" class="icon-xs"></i>
-                <span>Registrar primera lectura</span>
-              </button>
-              <button class="btn btn-sm btn-smb-secondary" (click)="sembrarLibrosIniciales()">
-                <i data-lucide="sparkles" class="icon-xs"></i>
-                <span>Cargar recomendadas</span>
-              </button>
-            </div>
+        <div class="smb-empty-state module-span-all">
+          <h3 class="smb-empty-title">Aún no registras libros</h3>
+          <p class="smb-empty-desc">
+            Agrega tu primer libro para seguir tu avance de lectura y guardar tus notas.
+          </p>
+          <div class="lecturas-empty-actions">
+            <button type="button" class="smb-btn smb-btn-secondary" (click)="toggleFormLibro()">
+              <span>Nuevo libro</span>
+            </button>
+            <button type="button" class="smb-btn smb-btn-secondary" (click)="sembrarLibrosIniciales()">
+              <span>Cargar recomendadas</span>
+            </button>
           </div>
         </div>
-      }
+      } @else if (librosFiltrados().length === 0) {
+        <div class="smb-empty-state module-span-all">
+          <h3 class="smb-empty-title">Sin libros para este filtro</h3>
+          <p class="smb-empty-desc">No hay lecturas que coincidan con el estado o búsqueda seleccionados.</p>
+          <button type="button" class="smb-btn smb-btn-secondary" (click)="limpiarFiltrosLecturas()">
+            <span>Limpiar filtros</span>
+          </button>
+        </div>
+      } @else {
+        @for (libro of librosFiltrados(); track libro._id) {
+          <article class="smb-card smb-card--interactive module-card lecturas-card">
+            <div class="module-card-body">
+              <div class="module-card-header lecturas-card-header">
+                <h2 class="lecturas-card-title mb-0">{{ libro.titulo }}</h2>
+                <div class="lecturas-header-actions">
+                  @if (confirmandoEliminarLibroId() === libro._id) {
+                    <button type="button" class="smb-btn smb-btn-secondary" (click)="eliminarLibro(libro)">
+                      <span>Confirmar</span>
+                    </button>
+                    <button type="button" class="smb-btn smb-btn-secondary" (click)="cancelarConfirmacionEliminarLibro()">
+                      <span>Cancelar</span>
+                    </button>
+                  } @else {
+                    <button type="button" class="smb-btn-icon module-btn-danger"
+                      aria-label="Eliminar libro" title="Eliminar libro"
+                      (click)="iniciarConfirmacionEliminarLibro(libro)">
+                      <i data-lucide="trash-2" class="icon-xs"></i>
+                    </button>
+                  }
+                </div>
+              </div>
 
-      @for (libro of libros(); track libro._id) {
-        <div class="card card-smb p-4 h-100 flex flex-col justify-between">
-          <div>
-            <div class="flex justify-between items-start mb-2 gap-2">
-              <span class="badge badge-light">
-                <i data-lucide="tag" class="icon-xs"></i>
+              <p class="module-book-author mb-0">Autor: {{ libro.autor || 'Desconocido' }}</p>
+
+              <p class="lecturas-meta-line mb-0">
                 <span>{{ libro.categoria || 'General' }}</span>
-              </span>
-              <button class="btn btn-sm btn-smb-secondary text-danger p-1" title="Eliminar lectura"
-                (click)="eliminarLibro(libro)">
-                <i data-lucide="trash-2" class="icon-xs"></i>
-              </button>
+                <span>·</span>
+                <span [class]="'lecturas-estado--' + libro.estado">{{ estadoLecturaLabel(libro.estado) }}</span>
+              </p>
+
+              @if (libro.descripcion) {
+                <p class="module-card-desc lecturas-card-desc mb-0">{{ libro.descripcion }}</p>
+              }
             </div>
 
-            <h3 class="h6 fw-bold mb-1 inline-flex items-center gap-1">
-              <i data-lucide="book" class="icon-xs icon-mental"></i>
-              <span>{{ libro.titulo }}</span>
-            </h3>
-
-            <p class="small text-muted-custom mb-2 inline-flex items-center gap-1">
-              <i data-lucide="user" class="icon-xs"></i>
-              <span>Autor: {{ libro.autor || 'Desconocido' }}</span>
-            </p>
-
-            <p class="small text-muted-custom mb-3">{{ libro.descripcion || '' }}</p>
-          </div>
-
-          <div class="border-top pt-3 flex justify-between items-center gap-2">
-            <span [class]="'badge badge-smb-' + libro.estado">
-              <i [attr.data-lucide]="getIconoEstadoLectura(libro.estado)" class="icon-xs"></i>
-              <span>{{ libro.estado.toUpperCase() }}</span>
-            </span>
-
-            <select class="form-select form-select-sm form-select-smb w-auto"
-              [value]="libro.estado" (change)="actualizarEstadoLibro(libro, $any($event.target).value)">
-              <option value="pendiente">Pendiente</option>
-              <option value="leyendo">Leyendo</option>
-              <option value="terminado">Terminado</option>
-            </select>
-          </div>
-        </div>
+            <div class="lecturas-card-footer">
+              @if (errorActualizarLibro()?.id === libro._id) {
+                <button type="button" class="smb-btn smb-btn-secondary w-100"
+                  [disabled]="actualizandoLibroId() === libro._id"
+                  (click)="actualizarEstadoLibro(libro, errorActualizarLibro()!.estado)">
+                  <span>Reintentar</span>
+                </button>
+              } @else {
+                <button type="button" class="smb-btn smb-btn-secondary w-100"
+                  [disabled]="actualizandoLibroId() === libro._id"
+                  (click)="actualizarEstadoLibro(libro, siguienteEstadoLibro(libro.estado))">
+                  <span>{{ accionLibroLabel(libro.estado) }}</span>
+                </button>
+              }
+            </div>
+          </article>
+        }
       }
     </div>
   </section>
