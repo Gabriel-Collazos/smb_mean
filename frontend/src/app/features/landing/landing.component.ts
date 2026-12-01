@@ -42,8 +42,10 @@ export class LandingComponent implements AfterViewInit, OnDestroy {
   private isPaused = false;
   private isHovered = false;
   private isTabHidden = false;
+  private isPhilosophyOffscreen = false;
   private typeTimeout: any = null;
   private scrollObserver?: IntersectionObserver;
+  private philosophyObserver?: IntersectionObserver;
   private onVisibilityChange?: () => void;
 
   private readonly TYPE_SPEED = 35;
@@ -63,6 +65,9 @@ export class LandingComponent implements AfterViewInit, OnDestroy {
     }
     if (this.scrollObserver) {
       this.scrollObserver.disconnect();
+    }
+    if (this.philosophyObserver) {
+      this.philosophyObserver.disconnect();
     }
     if (this.onVisibilityChange && typeof document !== 'undefined') {
       document.removeEventListener('visibilitychange', this.onVisibilityChange);
@@ -96,7 +101,7 @@ export class LandingComponent implements AfterViewInit, OnDestroy {
   }
 
   private resume(): void {
-    if (this.isHovered || this.isTabHidden) return;
+    if (this.isHovered || this.isTabHidden || this.isPhilosophyOffscreen) return;
     if (!this.isPaused) return;
 
     this.isPaused = false;
@@ -131,8 +136,7 @@ export class LandingComponent implements AfterViewInit, OnDestroy {
       entries.forEach((entry) => {
         if (entry.isIntersecting) {
           entry.target.classList.add('is-visible');
-        } else {
-          entry.target.classList.remove('is-visible');
+          this.scrollObserver?.unobserve(entry.target);
         }
       });
     }, {
@@ -143,6 +147,21 @@ export class LandingComponent implements AfterViewInit, OnDestroy {
     document.querySelectorAll('.reveal-on-scroll, .reveal-stagger').forEach((el) => {
       this.scrollObserver?.observe(el);
     });
+
+    const philosophyEl = document.querySelector('.filosofia-section');
+    if (philosophyEl) {
+      this.philosophyObserver = new IntersectionObserver((entries) => {
+        const entry = entries[0];
+        if (!entry) return;
+        this.isPhilosophyOffscreen = !entry.isIntersecting;
+        if (this.isPhilosophyOffscreen) {
+          this.pause();
+        } else {
+          this.resume();
+        }
+      });
+      this.philosophyObserver.observe(philosophyEl);
+    }
   }
 
   private step(): void {
@@ -163,7 +182,6 @@ export class LandingComponent implements AfterViewInit, OnDestroy {
         this.isReading.set(true);
         this.currentQuoteAuthor.set(currentQuote.author);
         this.isAuthorVisible.set(true);
-        setTimeout(() => this.refreshIcons(), 50);
 
         this.isDeleting = true;
         this.typeTimeout = setTimeout(() => this.step(), this.HOLD_TIME);

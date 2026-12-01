@@ -1,4 +1,4 @@
-import { Component, OnInit, AfterViewInit, inject, signal, computed, HostListener, DestroyRef } from '@angular/core';
+import { Component, OnInit, AfterViewInit, OnDestroy, inject, signal, computed, HostListener, HostBinding, DestroyRef, NgZone } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink, ActivatedRoute } from '@angular/router';
@@ -22,13 +22,14 @@ declare const lucide: any;
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.css'
 })
-export class DashboardComponent implements OnInit, AfterViewInit {
+export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly authService = inject(AuthService);
   private readonly rutinaService = inject(RutinaService);
   private readonly sesionService = inject(SesionService);
   private readonly libroService = inject(LibroService);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly ngZone = inject(NgZone);
 
   readonly activeSection = signal<'inicio' | 'rutinas' | 'progreso' | 'lecturas'>('inicio');
   readonly mobileNavOpen = signal<boolean>(false);
@@ -51,7 +52,52 @@ export class DashboardComponent implements OnInit, AfterViewInit {
   readonly configModalOpen = signal<boolean>(false);
   readonly filtroRutinaProgreso = signal<string>('todas');
 
-  readonly tabConfig = signal<'perfil' | 'seguridad'>('perfil');
+  readonly tabConfig = signal<'perfil' | 'objetivo' | 'seguridad' | 'preferencias' | 'datos' | 'ayuda'>('perfil');
+
+  private readonly prefVistaKey = 'smb_pref_vista_inicial';
+  private readonly prefMotionKey = 'smb_pref_reducir_animaciones';
+  private readonly prefMetaSemanalKey = 'smb_pref_meta_semanal';
+  private readonly prefPrimerDiaKey = 'smb_pref_primer_dia';
+  private readonly prefInactividadKey = 'smb_pref_inactividad';
+
+  private readonly vistasPermitidas: readonly ('inicio' | 'rutinas' | 'progreso' | 'lecturas')[] = ['inicio', 'rutinas', 'progreso', 'lecturas'];
+  private readonly metasPermitidas: readonly string[] = ['Sin meta', '1', '2', '3', '4', '5', '6', '7'];
+  private readonly primerosDiasPermitidos: readonly ('lunes' | 'domingo')[] = ['lunes', 'domingo'];
+  private readonly inactividadPermitida: readonly ('nunca' | '15' | '30' | '60')[] = ['nunca', '15', '30', '60'];
+
+  readonly prefVistaInicial = signal<'inicio' | 'rutinas' | 'progreso' | 'lecturas'>(this.leerPrefVistaInicial());
+  readonly prefReducirAnimaciones = signal<boolean>(this.leerPrefReducirAnimaciones());
+  readonly prefMetaSemanal = signal<string>(this.leerPrefMetaSemanal());
+  readonly prefPrimerDia = signal<'lunes' | 'domingo'>(this.leerPrefPrimerDia());
+  readonly prefInactividad = signal<'nunca' | '15' | '30' | '60'>(this.leerPrefInactividad());
+
+  readonly isExportingDatos = signal<boolean>(false);
+  readonly alertDatos = signal<{ mensaje: string; tipo: string } | null>(null);
+  readonly alertPreferencias = signal<{ mensaje: string; tipo: string } | null>(null);
+  readonly alertAyuda = signal<{ mensaje: string; tipo: string } | null>(null);
+  readonly confirmandoRestablecerPrefs = signal<boolean>(false);
+  readonly faqAbiertaIndex = signal<number | null>(null);
+  readonly infoAppTextoFallback = signal<string | null>(null);
+  readonly inactividadAvisoVisible = signal<boolean>(false);
+
+  private restablecerPrefsTimer: ReturnType<typeof setTimeout> | null = null;
+  private inactividadTimer: ReturnType<typeof setTimeout> | null = null;
+  private inactividadCountdownTimer: ReturnType<typeof setTimeout> | null = null;
+  private inactividadListenersActivos = false;
+  private ultimoEventoActividad = 0;
+  private readonly onActividadUsuario = (): void => {
+    const ahora = Date.now();
+    if (ahora - this.ultimoEventoActividad < 1000) return;
+    this.ultimoEventoActividad = ahora;
+    if (!this.inactividadAvisoVisible()) {
+      this.programarTimerInactividad();
+    }
+  };
+
+  @HostBinding('attr.data-reduce-motion')
+  get reduceMotionAttr(): string | null {
+    return this.prefReducirAnimaciones() ? 'true' : null;
+  }
 
   readonly chipsObjetivos: string[] = [
     'Manejar el estrés',
@@ -69,7 +115,11 @@ export class DashboardComponent implements OnInit, AfterViewInit {
   });
 
   readonly guiaObjetivo = computed<{ consejo: string; accion: string; iconoAccion: string; targetSection: 'rutinas' | 'progreso' | 'lecturas' }>(() => {
-    const obj = this.objetivoUsuario().toLowerCase();
+    return this.obtenerGuiaParaObjetivo(this.objetivoUsuario());
+  });
+
+  private obtenerGuiaParaObjetivo(objetivoRaw: string): { consejo: string; accion: string; iconoAccion: string; targetSection: 'rutinas' | 'progreso' | 'lecturas' } {
+    const obj = (objetivoRaw || '').toLowerCase();
     if (obj.includes('estrés') || obj.includes('estres')) {
       return {
         consejo: 'Prioriza sesiones de movilidad consciente y lecturas reflexivas para reducir el cortisol y despejar la mente.',
@@ -116,11 +166,12 @@ export class DashboardComponent implements OnInit, AfterViewInit {
       iconoAccion: 'book-open',
       targetSection: 'lecturas'
     };
-  });
+  }
 
   readonly constanciaSemanal = computed<{
     dias: { letra: string; fecha: string; activo: boolean; esHoy: boolean }[];
     diasActivos: number;
+    subtexto: string;
   }>(() => {
     const fechasSesiones = new Set(
       this.inicioSesiones()
@@ -130,12 +181,13 @@ export class DashboardComponent implements OnInit, AfterViewInit {
 
     const hoy = new Date();
     const hoyStr = this.formatLocalYYYYMMDD(hoy);
-    const diaSemanaIdx = (hoy.getDay() + 6) % 7; // Lunes = 0 ... Domingo = 6
-    const lunes = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() - diaSemanaIdx);
-    const letras = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
+    const empiezaDomingo = this.prefPrimerDia() === 'domingo';
+    const diaSemanaIdx = empiezaDomingo ? hoy.getDay() : (hoy.getDay() + 6) % 7;
+    const inicioSemana = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() - diaSemanaIdx);
+    const letras = empiezaDomingo ? ['D', 'L', 'M', 'X', 'J', 'V', 'S'] : ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
 
     const dias = letras.map((letra, idx) => {
-      const d = new Date(lunes.getFullYear(), lunes.getMonth(), lunes.getDate() + idx);
+      const d = new Date(inicioSemana.getFullYear(), inicioSemana.getMonth(), inicioSemana.getDate() + idx);
       const fecha = this.formatLocalYYYYMMDD(d);
       return {
         letra,
@@ -146,7 +198,16 @@ export class DashboardComponent implements OnInit, AfterViewInit {
     });
 
     const diasActivos = dias.filter((d) => d.activo).length;
-    return { dias, diasActivos };
+    const meta = this.prefMetaSemanal();
+    const metaNum = Number(meta);
+    let subtexto = `${diasActivos} de 7 días esta semana`;
+    if (meta !== 'Sin meta' && Number.isFinite(metaNum) && metaNum >= 1 && metaNum <= 7) {
+      subtexto = diasActivos >= metaNum
+        ? 'Meta cumplida esta semana'
+        : `${diasActivos} de ${metaNum} días de tu meta esta semana`;
+    }
+
+    return { dias, diasActivos, subtexto };
   });
 
   readonly ultimaSesionResumen = computed<string | null>(() => {
@@ -296,7 +357,7 @@ export class DashboardComponent implements OnInit, AfterViewInit {
   });
 
   readonly perfilFechaNacimiento = signal<string>('');
-  readonly maxDate = new Date().toISOString().split('T')[0];
+  readonly maxDate = this.fechaLocalHoy();
 
   readonly edadCalculada = computed<number | null>(() => {
     const fechaStr = this.perfilFechaNacimiento();
@@ -314,6 +375,21 @@ export class DashboardComponent implements OnInit, AfterViewInit {
 
   readonly isSavingPerfil = signal<boolean>(false);
   readonly isSavingPassword = signal<boolean>(false);
+  readonly isClosingConfig = signal<boolean>(false);
+  readonly isClosingEjercicio = signal<boolean>(false);
+  readonly showPasswordActual = signal<boolean>(false);
+  readonly showPasswordNueva = signal<boolean>(false);
+  readonly showPasswordConfirmar = signal<boolean>(false);
+
+  private lastFocusedElement: HTMLElement | null = null;
+  private initialPerfilSnapshot = {
+    nombre: '',
+    correo: '',
+    fechaNacimiento: '',
+    peso: '',
+    objetivoTipo: '',
+    objetivoCustom: ''
+  };
 
   readonly alertPerfil = signal<{ mensaje: string; tipo: string } | null>(null);
   readonly alertPassword = signal<{ mensaje: string; tipo: string } | null>(null);
@@ -443,6 +519,11 @@ export class DashboardComponent implements OnInit, AfterViewInit {
   ];
 
   ngOnInit(): void {
+    const initialFrag = this.route.snapshot.fragment;
+    if (!initialFrag || !['inicio', 'rutinas', 'progreso', 'lecturas'].includes(initialFrag)) {
+      this.activeSection.set(this.prefVistaInicial());
+    }
+
     // Escuchar hash para navegación SPA interna (#inicio, #rutinas, #progreso, #lecturas)
     this.route.fragment
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -472,10 +553,20 @@ export class DashboardComponent implements OnInit, AfterViewInit {
           this.authService.logout();
         }
       });
+
+    this.iniciarMonitorInactividad();
   }
 
   ngAfterViewInit(): void {
     this.refreshIcons();
+  }
+
+  ngOnDestroy(): void {
+    this.detenerMonitorInactividad();
+    if (this.restablecerPrefsTimer) {
+      clearTimeout(this.restablecerPrefsTimer);
+      this.restablecerPrefsTimer = null;
+    }
   }
 
   setSection(section: 'inicio' | 'rutinas' | 'progreso' | 'lecturas'): void {
@@ -512,6 +603,11 @@ export class DashboardComponent implements OnInit, AfterViewInit {
 
   abrirModalConfigConEnfoque(): void {
     this.abrirModalConfig();
+    this.tabConfig.set('objetivo');
+    setTimeout(() => {
+      const target = document.querySelector<HTMLElement>('#panel-objetivo .config-chip, #cfg-objetivo-custom');
+      target?.focus();
+    }, 60);
   }
 
   irAEntrenarHoy(): void {
@@ -558,6 +654,9 @@ export class DashboardComponent implements OnInit, AfterViewInit {
 
   // --- MODAL DE CONFIGURACIÓN ESTILO CLAUDE ---
   abrirModalConfig(): void {
+    if (!this.configModalOpen()) {
+      this.lastFocusedElement = document.activeElement as HTMLElement | null;
+    }
     const user = this.authService.currentUser();
     if (user) {
       this.perfilForm = {
@@ -580,28 +679,129 @@ export class DashboardComponent implements OnInit, AfterViewInit {
         this.cfgObjetivoPersonalizado.set('');
       }
     }
+    this.syncPerfilSnapshot();
     this.passwordForm = {
       passwordActual: '',
       passwordNueva: '',
       confirmarPassword: ''
     };
+    this.showPasswordActual.set(false);
+    this.showPasswordNueva.set(false);
+    this.showPasswordConfirmar.set(false);
+    this.isClosingConfig.set(false);
     this.alertPerfil.set(null);
     this.alertPassword.set(null);
+    this.alertDatos.set(null);
+    this.alertPreferencias.set(null);
+    this.alertAyuda.set(null);
+    this.cancelarRestablecerPrefs();
+    this.infoAppTextoFallback.set(null);
     this.tabConfig.set('perfil');
     this.configModalOpen.set(true);
-    setTimeout(() => this.refreshIcons(), 50);
+    document.body.style.overflow = 'hidden';
+    setTimeout(() => {
+      this.refreshIcons();
+      if (this.tabConfig() === 'perfil') {
+        document.getElementById('cfg-nombre')?.focus();
+      }
+    }, 50);
+  }
+
+  private syncPerfilSnapshot(): void {
+    this.initialPerfilSnapshot = {
+      nombre: this.perfilForm.nombre,
+      correo: this.perfilForm.correo,
+      fechaNacimiento: this.perfilFechaNacimiento(),
+      peso: this.perfilForm.peso !== null && this.perfilForm.peso !== undefined ? String(this.perfilForm.peso) : '',
+      objetivoTipo: this.cfgObjetivoTipo(),
+      objetivoCustom: this.cfgObjetivoPersonalizado()
+    };
+  }
+
+  hasPerfilChanges(): boolean {
+    const pesoActual = this.perfilForm.peso !== null && this.perfilForm.peso !== undefined ? String(this.perfilForm.peso) : '';
+    return (
+      this.perfilForm.nombre !== this.initialPerfilSnapshot.nombre ||
+      this.perfilForm.correo !== this.initialPerfilSnapshot.correo ||
+      this.perfilFechaNacimiento() !== this.initialPerfilSnapshot.fechaNacimiento ||
+      pesoActual !== this.initialPerfilSnapshot.peso ||
+      this.cfgObjetivoTipo() !== this.initialPerfilSnapshot.objetivoTipo ||
+      this.cfgObjetivoPersonalizado() !== this.initialPerfilSnapshot.objetivoCustom
+    );
+  }
+
+  isPasswordFormValid(): boolean {
+    const { passwordActual, passwordNueva, confirmarPassword } = this.passwordForm;
+    return Boolean(
+      passwordActual &&
+      passwordNueva.length >= 6 &&
+      passwordNueva === confirmarPassword
+    );
   }
 
   cerrarModalConfig(): void {
-    this.configModalOpen.set(false);
-    this.alertPerfil.set(null);
-    this.alertPassword.set(null);
+    if (!this.configModalOpen() || this.isClosingConfig()) return;
+    this.isClosingConfig.set(true);
+    setTimeout(() => {
+      this.configModalOpen.set(false);
+      this.isClosingConfig.set(false);
+      this.passwordForm = { passwordActual: '', passwordNueva: '', confirmarPassword: '' };
+      this.showPasswordActual.set(false);
+      this.showPasswordNueva.set(false);
+      this.showPasswordConfirmar.set(false);
+      this.alertPerfil.set(null);
+      this.alertPassword.set(null);
+      this.alertDatos.set(null);
+      document.body.style.overflow = '';
+      this.lastFocusedElement?.focus();
+      this.lastFocusedElement = null;
+    }, 120);
+  }
+
+  togglePasswordVisibility(field: 'actual' | 'nueva' | 'confirmar'): void {
+    if (field === 'actual') {
+      this.showPasswordActual.update((v) => !v);
+    } else if (field === 'nueva') {
+      this.showPasswordNueva.update((v) => !v);
+    } else {
+      this.showPasswordConfirmar.update((v) => !v);
+    }
   }
 
   @HostListener('window:keydown.escape')
   onEscapeKey(): void {
     if (this.configModalOpen()) {
       this.cerrarModalConfig();
+    } else if (this.modalEjercicioOpen()) {
+      this.cerrarModalEjercicio();
+    }
+  }
+
+  @HostListener('window:keydown', ['$event'])
+  onModalKeydown(event: KeyboardEvent): void {
+    if (event.key !== 'Tab' || (!this.configModalOpen() && !this.modalEjercicioOpen())) return;
+    const dialog = document.querySelector<HTMLElement>('[role="dialog"]');
+    if (!dialog) return;
+
+    const focusables = Array.from(
+      dialog.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      )
+    ).filter((el) => {
+      const style = window.getComputedStyle(el);
+      return style.visibility !== 'hidden' && style.display !== 'none' && el.offsetParent !== null;
+    });
+
+    if (focusables.length === 0) return;
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
     }
   }
 
@@ -612,9 +812,512 @@ export class DashboardComponent implements OnInit, AfterViewInit {
     }
   }
 
-  setTabConfig(tab: 'perfil' | 'seguridad'): void {
+  onEjercicioBackdropClick(event: MouseEvent): void {
+    const target = event.target as HTMLElement;
+    if (target.classList.contains('modal-overlay')) {
+      this.cerrarModalEjercicio();
+    }
+  }
+
+  setTabConfig(tab: 'perfil' | 'objetivo' | 'seguridad' | 'preferencias' | 'datos' | 'ayuda'): void {
     this.tabConfig.set(tab);
-    setTimeout(() => this.refreshIcons(), 50);
+  }
+
+  onTablistKeydown(event: KeyboardEvent): void {
+    const orden: ('perfil' | 'objetivo' | 'seguridad' | 'preferencias' | 'datos' | 'ayuda')[] = [
+      'perfil', 'objetivo', 'seguridad', 'preferencias', 'datos', 'ayuda'
+    ];
+    const currentIndex = orden.indexOf(this.tabConfig());
+    if (currentIndex === -1) return;
+
+    let nextIndex: number | null = null;
+    if (event.key === 'ArrowDown' || event.key === 'ArrowRight') {
+      nextIndex = (currentIndex + 1) % orden.length;
+    } else if (event.key === 'ArrowUp' || event.key === 'ArrowLeft') {
+      nextIndex = (currentIndex - 1 + orden.length) % orden.length;
+    } else if (event.key === 'Home') {
+      nextIndex = 0;
+    } else if (event.key === 'End') {
+      nextIndex = orden.length - 1;
+    }
+
+    if (nextIndex !== null) {
+      event.preventDefault();
+      const nextTab = orden[nextIndex];
+      this.setTabConfig(nextTab);
+      document.getElementById(`tab-btn-${nextTab}`)?.focus();
+    }
+  }
+
+  private leerPrefVistaInicial(): 'inicio' | 'rutinas' | 'progreso' | 'lecturas' {
+    try {
+      const saved = localStorage.getItem(this.prefVistaKey);
+      if (saved && (this.vistasPermitidas as readonly string[]).includes(saved)) {
+        return saved as 'inicio' | 'rutinas' | 'progreso' | 'lecturas';
+      }
+    } catch {
+      // Almacenamiento bloqueado o modo privado
+    }
+    return 'inicio';
+  }
+
+  private leerPrefReducirAnimaciones(): boolean {
+    try {
+      const saved = localStorage.getItem(this.prefMotionKey);
+      if (saved === 'true') return true;
+      if (saved === 'false') return false;
+    } catch {
+      // Almacenamiento bloqueado o modo privado
+    }
+    return typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  }
+
+  onVistaInicialChange(valor: string): void {
+    if (!(this.vistasPermitidas as readonly string[]).includes(valor)) return;
+    const vista = valor as 'inicio' | 'rutinas' | 'progreso' | 'lecturas';
+    this.prefVistaInicial.set(vista);
+    try {
+      localStorage.setItem(this.prefVistaKey, vista);
+    } catch {
+      // Ignorar si almacenamiento está bloqueado
+    }
+  }
+
+  readonly perfilInicialGuardada = computed<string>(() => {
+    const nombre = (this.authService.currentUser()?.nombre || '').trim();
+    return nombre ? nombre.charAt(0).toUpperCase() : '?';
+  });
+
+  readonly ultimaSesionFecha = computed<string>(() => {
+    const list = this.sesiones();
+    if (list.length === 0 || !list[0]?.fecha) return 'Sin sesiones';
+    const fecha = String(list[0].fecha).slice(0, 10);
+    return fecha.length === 10 ? fecha : 'Sin sesiones';
+  });
+
+  readonly vistaPreviaObjetivoConsejo = computed<string>(() => {
+    const tipo = this.cfgObjetivoTipo();
+    if (tipo === 'otro') {
+      const custom = this.cfgObjetivoPersonalizado().trim();
+      if (!custom) {
+        return 'Escribe tu objetivo para ver la recomendación.';
+      }
+      return this.obtenerGuiaParaObjetivo(custom).consejo;
+    }
+    return this.obtenerGuiaParaObjetivo(tipo || 'Equilibrio integral').consejo;
+  });
+
+  readonly resumenDatosTexto = computed<string>(() => {
+    const nRutinas = this.rutinas().length;
+    const nSesiones = this.sesiones().length;
+    const nLibros = this.libros().length;
+    const tRutinas = `${nRutinas} ${nRutinas === 1 ? 'rutina' : 'rutinas'}`;
+    const tSesiones = `${nSesiones} ${nSesiones === 1 ? 'sesión' : 'sesiones'}`;
+    const tLibros = `${nLibros} ${nLibros === 1 ? 'libro' : 'libros'}`;
+    return `Se incluirán: ${tRutinas}, ${tSesiones} y ${tLibros}.`;
+  });
+
+  getPasswordStrength(): { score: number; segments: number; label: 'Débil' | 'Media' | 'Fuerte'; level: 'weak' | 'medium' | 'strong' } {
+    const pwd = this.passwordForm.passwordNueva || '';
+    let score = 0;
+    if (pwd.length >= 6) score += 1;
+    if (pwd.length >= 10) score += 1;
+
+    let tipos = 0;
+    if (/[a-z]/.test(pwd)) tipos += 1;
+    if (/[A-Z]/.test(pwd)) tipos += 1;
+    if (/[0-9]/.test(pwd)) tipos += 1;
+    if (/[^a-zA-Z0-9]/.test(pwd)) tipos += 1;
+
+    if (tipos >= 2) score += 1;
+    if (tipos >= 3) score += 1;
+
+    if (score <= 1) {
+      return { score, segments: 1, label: 'Débil', level: 'weak' };
+    }
+    if (score === 2) {
+      return { score, segments: 2, label: 'Media', level: 'medium' };
+    }
+    return { score, segments: 3, label: 'Fuerte', level: 'strong' };
+  }
+
+  private leerPrefMetaSemanal(): string {
+    try {
+      const saved = localStorage.getItem(this.prefMetaSemanalKey);
+      if (saved && this.metasPermitidas.includes(saved)) {
+        return saved;
+      }
+    } catch {
+      // Almacenamiento bloqueado o modo privado
+    }
+    return 'Sin meta';
+  }
+
+  private leerPrefPrimerDia(): 'lunes' | 'domingo' {
+    try {
+      const saved = localStorage.getItem(this.prefPrimerDiaKey);
+      if (saved && (this.primerosDiasPermitidos as readonly string[]).includes(saved)) {
+        return saved as 'lunes' | 'domingo';
+      }
+    } catch {
+      // Almacenamiento bloqueado o modo privado
+    }
+    return 'lunes';
+  }
+
+  private leerPrefInactividad(): 'nunca' | '15' | '30' | '60' {
+    try {
+      const saved = localStorage.getItem(this.prefInactividadKey);
+      if (saved && (this.inactividadPermitida as readonly string[]).includes(saved)) {
+        return saved as 'nunca' | '15' | '30' | '60';
+      }
+    } catch {
+      // Almacenamiento bloqueado o modo privado
+    }
+    return 'nunca';
+  }
+
+  onMetaSemanalChange(valor: string): void {
+    if (!this.metasPermitidas.includes(valor)) return;
+    this.prefMetaSemanal.set(valor);
+    try {
+      localStorage.setItem(this.prefMetaSemanalKey, valor);
+    } catch {
+      // Ignorar si almacenamiento está bloqueado
+    }
+  }
+
+  onPrimerDiaChange(valor: string): void {
+    if (!(this.primerosDiasPermitidos as readonly string[]).includes(valor)) return;
+    const dia = valor as 'lunes' | 'domingo';
+    this.prefPrimerDia.set(dia);
+    try {
+      localStorage.setItem(this.prefPrimerDiaKey, dia);
+    } catch {
+      // Ignorar si almacenamiento está bloqueado
+    }
+  }
+
+  onInactividadChange(valor: string): void {
+    if (!(this.inactividadPermitida as readonly string[]).includes(valor)) return;
+    const minutos = valor as 'nunca' | '15' | '30' | '60';
+    this.prefInactividad.set(minutos);
+    try {
+      localStorage.setItem(this.prefInactividadKey, minutos);
+    } catch {
+      // Ignorar si almacenamiento está bloqueado
+    }
+    this.inactividadAvisoVisible.set(false);
+    this.iniciarMonitorInactividad();
+  }
+
+  iniciarRestablecerPrefs(): void {
+    if (this.restablecerPrefsTimer) {
+      clearTimeout(this.restablecerPrefsTimer);
+    }
+    this.confirmandoRestablecerPrefs.set(true);
+    this.restablecerPrefsTimer = setTimeout(() => {
+      this.confirmandoRestablecerPrefs.set(false);
+      this.restablecerPrefsTimer = null;
+    }, 5000);
+  }
+
+  cancelarRestablecerPrefs(): void {
+    if (this.restablecerPrefsTimer) {
+      clearTimeout(this.restablecerPrefsTimer);
+      this.restablecerPrefsTimer = null;
+    }
+    this.confirmandoRestablecerPrefs.set(false);
+  }
+
+  confirmarRestablecerPrefs(): void {
+    this.cancelarRestablecerPrefs();
+    try {
+      const keysToRemove: string[] = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key && key.startsWith('smb_pref_')) {
+          keysToRemove.push(key);
+        }
+      }
+      for (const key of keysToRemove) {
+        localStorage.removeItem(key);
+      }
+    } catch {
+      // Ignorar si almacenamiento está bloqueado
+    }
+    this.prefVistaInicial.set('inicio');
+    this.prefReducirAnimaciones.set(this.leerPrefReducirAnimaciones());
+    this.prefPrimerDia.set('lunes');
+    this.prefMetaSemanal.set('Sin meta');
+    this.prefInactividad.set('nunca');
+    this.inactividadAvisoVisible.set(false);
+    this.detenerMonitorInactividad();
+    this.alertPreferencias.set({ mensaje: 'Preferencias restablecidas correctamente.', tipo: 'success' });
+  }
+
+  private iniciarMonitorInactividad(): void {
+    this.detenerMonitorInactividad();
+    if (this.prefInactividad() === 'nunca' || typeof window === 'undefined') return;
+
+    this.ngZone.runOutsideAngular(() => {
+      if (!this.inactividadListenersActivos) {
+        window.addEventListener('pointerdown', this.onActividadUsuario, { passive: true });
+        window.addEventListener('keydown', this.onActividadUsuario, { passive: true });
+        window.addEventListener('scroll', this.onActividadUsuario, { passive: true });
+        this.inactividadListenersActivos = true;
+      }
+      this.programarTimerInactividad();
+    });
+  }
+
+  private detenerMonitorInactividad(): void {
+    if (this.inactividadTimer) {
+      clearTimeout(this.inactividadTimer);
+      this.inactividadTimer = null;
+    }
+    if (this.inactividadCountdownTimer) {
+      clearTimeout(this.inactividadCountdownTimer);
+      this.inactividadCountdownTimer = null;
+    }
+    if (this.inactividadListenersActivos && typeof window !== 'undefined') {
+      window.removeEventListener('pointerdown', this.onActividadUsuario);
+      window.removeEventListener('keydown', this.onActividadUsuario);
+      window.removeEventListener('scroll', this.onActividadUsuario);
+      this.inactividadListenersActivos = false;
+    }
+  }
+
+  private programarTimerInactividad(): void {
+    if (this.inactividadTimer) {
+      clearTimeout(this.inactividadTimer);
+      this.inactividadTimer = null;
+    }
+    const mins = Number(this.prefInactividad());
+    if (!Number.isFinite(mins) || mins <= 0) return;
+
+    this.inactividadTimer = setTimeout(() => {
+      this.ngZone.run(() => {
+        this.inactividadAvisoVisible.set(true);
+        this.inactividadCountdownTimer = setTimeout(() => {
+          this.inactividadAvisoVisible.set(false);
+          this.logout();
+        }, 60000);
+      });
+    }, mins * 60000);
+  }
+
+  seguirConectado(): void {
+    if (this.inactividadCountdownTimer) {
+      clearTimeout(this.inactividadCountdownTimer);
+      this.inactividadCountdownTimer = null;
+    }
+    this.inactividadAvisoVisible.set(false);
+    this.iniciarMonitorInactividad();
+  }
+
+  toggleFaq(index: number): void {
+    this.faqAbiertaIndex.update((actual) => (actual === index ? null : index));
+  }
+
+  copiarInfoApp(): void {
+    const ancho = typeof window !== 'undefined' ? window.innerWidth : 0;
+    const alto = typeof window !== 'undefined' ? window.innerHeight : 0;
+    const resW = typeof screen !== 'undefined' ? screen.width : 0;
+    const resH = typeof screen !== 'undefined' ? screen.height : 0;
+    const ua = typeof navigator !== 'undefined' ? navigator.userAgent : '';
+    const info = [
+      'App: SMB — Salud Mental y Bienestar',
+      `Fecha: ${this.fechaLocalHoy()}`,
+      `Navegador: ${ua}`,
+      `Ventana: ${ancho}x${alto}`,
+      `Resolución: ${resW}x${resH}`
+    ].join('\n');
+
+    this.alertAyuda.set(null);
+    this.infoAppTextoFallback.set(null);
+
+    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(info).then(
+        () => {
+          this.alertAyuda.set({ mensaje: 'Información técnica copiada al portapapeles.', tipo: 'success' });
+        },
+        () => {
+          this.infoAppTextoFallback.set(info);
+          this.alertAyuda.set({ mensaje: 'No se pudo copiar automáticamente. Cópialo manualmente desde el campo.', tipo: 'warning' });
+        }
+      );
+    } else {
+      this.infoAppTextoFallback.set(info);
+      this.alertAyuda.set({ mensaje: 'Copia manualmente la información desde el campo inferior.', tipo: 'warning' });
+    }
+  }
+
+  toggleReducirAnimaciones(): void {
+    const next = !this.prefReducirAnimaciones();
+    this.prefReducirAnimaciones.set(next);
+    try {
+      localStorage.setItem(this.prefMotionKey, String(next));
+    } catch {
+      // Ignorar si almacenamiento está bloqueado
+    }
+  }
+
+  descargarDatosJson(): void {
+    if (this.isInitialLoading() || this.isExportingDatos()) return;
+    this.isExportingDatos.set(true);
+    this.alertDatos.set(null);
+
+    try {
+      const user = this.authService.currentUser();
+      const payload = {
+        exportadoEl: this.fechaLocalHoy(),
+        perfil: user ? {
+          nombre: user.nombre,
+          correo: user.correo,
+          fechaNacimiento: user.fechaNacimiento ? String(user.fechaNacimiento).slice(0, 10) : null,
+          peso: user.peso ?? null,
+          objetivo: user.objetivoPersonal || user.objetivo || 'Equilibrio integral'
+        } : null,
+        rutinas: this.rutinas().map((r) => ({
+          nombre: r.nombre,
+          descripcion: r.descripcion || '',
+          ejercicios: (r.ejercicios || []).map((e) => ({
+            nombre: e.nombre,
+            series: e.series,
+            repeticiones: e.repeticiones,
+            notas: e.notas || ''
+          }))
+        })),
+        sesiones: this.sesiones().map((s) => ({
+          fecha: String(s.fecha || '').slice(0, 10),
+          rutina: s.rutina || '',
+          peso: s.peso ?? null,
+          notas: s.notas || ''
+        })),
+        libros: this.libros().map((l) => ({
+          titulo: l.titulo,
+          autor: l.autor || '',
+          categoria: l.categoria || '',
+          descripcion: l.descripcion || '',
+          estado: l.estado
+        }))
+      };
+
+      const json = JSON.stringify(payload, null, 2);
+      this.triggerFileDownload(json, 'application/json;charset=utf-8', `smb-datos-${this.fechaLocalHoy()}.json`);
+      this.alertDatos.set({ mensaje: 'Archivo JSON descargado correctamente.', tipo: 'success' });
+    } catch {
+      this.alertDatos.set({ mensaje: 'No se pudo generar el archivo JSON.', tipo: 'danger' });
+    } finally {
+      this.isExportingDatos.set(false);
+    }
+  }
+
+  descargarSesionesCsv(): void {
+    if (this.isInitialLoading() || this.sesiones().length === 0 || this.isExportingDatos()) return;
+    this.isExportingDatos.set(true);
+    this.alertDatos.set(null);
+
+    try {
+      const encabezado = 'fecha,rutina,peso,notas';
+      const filas = this.sesiones().map((s) => {
+        const fecha = String(s.fecha || '').slice(0, 10);
+        const rutina = this.escapeCsvText(s.rutina || '');
+        const peso = s.peso !== null && s.peso !== undefined && Number(s.peso) !== 0 ? String(s.peso) : '';
+        const notas = this.escapeCsvText(s.notas || '');
+        return `${this.escapeCsvText(fecha)},${rutina},${peso},${notas}`;
+      });
+      const csv = '\uFEFF' + [encabezado, ...filas].join('\r\n');
+      this.triggerFileDownload(csv, 'text/csv;charset=utf-8', `smb-sesiones-${this.fechaLocalHoy()}.csv`);
+      this.alertDatos.set({ mensaje: 'Archivo CSV descargado correctamente.', tipo: 'success' });
+    } catch {
+      this.alertDatos.set({ mensaje: 'No se pudo generar el archivo CSV.', tipo: 'danger' });
+    } finally {
+      this.isExportingDatos.set(false);
+    }
+  }
+
+  descargarRutinasCsv(): void {
+    if (this.isInitialLoading() || this.rutinas().length === 0 || this.isExportingDatos()) return;
+    this.isExportingDatos.set(true);
+    this.alertDatos.set(null);
+
+    try {
+      const encabezado = 'rutina,descripcion,ejercicio,series,repeticiones,notas';
+      const filas: string[] = [];
+      for (const r of this.rutinas()) {
+        const nombre = this.escapeCsvText(r.nombre || '');
+        const desc = this.escapeCsvText(r.descripcion || '');
+        const ejercicios = r.ejercicios || [];
+        if (ejercicios.length === 0) {
+          filas.push(`${nombre},${desc},,,,`);
+        } else {
+          for (const e of ejercicios) {
+            const ejNombre = this.escapeCsvText(e.nombre || '');
+            const series = e.series !== null && e.series !== undefined ? String(e.series) : '';
+            const reps = e.repeticiones !== null && e.repeticiones !== undefined ? String(e.repeticiones) : '';
+            const notas = this.escapeCsvText(e.notas || '');
+            filas.push(`${nombre},${desc},${ejNombre},${series},${reps},${notas}`);
+          }
+        }
+      }
+      const csv = '\uFEFF' + [encabezado, ...filas].join('\r\n');
+      this.triggerFileDownload(csv, 'text/csv;charset=utf-8', `smb-rutinas-${this.fechaLocalHoy()}.csv`);
+      this.alertDatos.set({ mensaje: 'Archivo CSV de rutinas descargado correctamente.', tipo: 'success' });
+    } catch {
+      this.alertDatos.set({ mensaje: 'No se pudo generar el archivo CSV de rutinas.', tipo: 'danger' });
+    } finally {
+      this.isExportingDatos.set(false);
+    }
+  }
+
+  descargarLibrosCsv(): void {
+    if (this.isInitialLoading() || this.libros().length === 0 || this.isExportingDatos()) return;
+    this.isExportingDatos.set(true);
+    this.alertDatos.set(null);
+
+    try {
+      const encabezado = 'titulo,autor,categoria,estado,descripcion';
+      const filas = this.libros().map((l) => {
+        const titulo = this.escapeCsvText(l.titulo || '');
+        const autor = this.escapeCsvText(l.autor || '');
+        const categoria = this.escapeCsvText(l.categoria || '');
+        const estado = this.escapeCsvText(l.estado || '');
+        const descripcion = this.escapeCsvText(l.descripcion || '');
+        return `${titulo},${autor},${categoria},${estado},${descripcion}`;
+      });
+      const csv = '\uFEFF' + [encabezado, ...filas].join('\r\n');
+      this.triggerFileDownload(csv, 'text/csv;charset=utf-8', `smb-libros-${this.fechaLocalHoy()}.csv`);
+      this.alertDatos.set({ mensaje: 'Archivo CSV de libros descargado correctamente.', tipo: 'success' });
+    } catch {
+      this.alertDatos.set({ mensaje: 'No se pudo generar el archivo CSV de libros.', tipo: 'danger' });
+    } finally {
+      this.isExportingDatos.set(false);
+    }
+  }
+
+  private escapeCsvText(valor: string): string {
+    let text = String(valor ?? '');
+    if (/^[=+\-@]/.test(text)) {
+      text = `'${text}`;
+    }
+    if (/[",\r\n]/.test(text)) {
+      return `"${text.replace(/"/g, '""')}"`;
+    }
+    return text;
+  }
+
+  private triggerFileDownload(content: string, mimeType: string, filename: string): void {
+    const blob = new Blob([content], { type: mimeType });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
   }
 
   onFechaNacimientoChange(valor: string): void {
@@ -663,11 +1366,11 @@ export class DashboardComponent implements OnInit, AfterViewInit {
       .subscribe({
         next: (res) => {
           this.isSavingPerfil.set(false);
+          this.syncPerfilSnapshot();
           this.alertPerfil.set({
             mensaje: res.mensaje || 'Perfil actualizado exitosamente.',
             tipo: 'success'
           });
-          setTimeout(() => this.refreshIcons(), 50);
         },
         error: (err) => {
           this.isSavingPerfil.set(false);
@@ -710,11 +1413,13 @@ export class DashboardComponent implements OnInit, AfterViewInit {
         next: (res) => {
           this.isSavingPassword.set(false);
           this.passwordForm = { passwordActual: '', passwordNueva: '', confirmarPassword: '' };
+          this.showPasswordActual.set(false);
+          this.showPasswordNueva.set(false);
+          this.showPasswordConfirmar.set(false);
           this.alertPassword.set({
             mensaje: res.mensaje || 'Contraseña actualizada con éxito.',
             tipo: 'success'
           });
-          setTimeout(() => this.refreshIcons(), 50);
         },
         error: (err) => {
           this.isSavingPassword.set(false);
@@ -937,15 +1642,31 @@ export class DashboardComponent implements OnInit, AfterViewInit {
 
   // --- MODAL AGREGAR EJERCICIO ---
   abrirModalEjercicio(rutina: Rutina): void {
+    if (!this.modalEjercicioOpen()) {
+      this.lastFocusedElement = document.activeElement as HTMLElement | null;
+    }
     this.activeRutinaForEjercicio.set(rutina);
     this.nuevoEjercicio = { nombre: '', series: 4, repeticiones: 12, notas: '' };
+    this.isClosingEjercicio.set(false);
     this.modalEjercicioOpen.set(true);
-    setTimeout(() => this.refreshIcons(), 50);
+    document.body.style.overflow = 'hidden';
+    setTimeout(() => {
+      this.refreshIcons();
+      document.getElementById('ejercicio-nombre')?.focus();
+    }, 50);
   }
 
   cerrarModalEjercicio(): void {
-    this.modalEjercicioOpen.set(false);
-    this.activeRutinaForEjercicio.set(null);
+    if (!this.modalEjercicioOpen() || this.isClosingEjercicio()) return;
+    this.isClosingEjercicio.set(true);
+    setTimeout(() => {
+      this.modalEjercicioOpen.set(false);
+      this.isClosingEjercicio.set(false);
+      this.activeRutinaForEjercicio.set(null);
+      document.body.style.overflow = '';
+      this.lastFocusedElement?.focus();
+      this.lastFocusedElement = null;
+    }, 120);
   }
 
   guardarEjercicio(): void {

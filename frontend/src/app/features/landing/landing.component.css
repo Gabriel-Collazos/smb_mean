@@ -12,7 +12,6 @@
   transform: translate3d(0, 18px, 0);
   transition: opacity 0.55s cubic-bezier(0.16, 1, 0.3, 1),
               transform 0.55s cubic-bezier(0.16, 1, 0.3, 1);
-  will-change: opacity, transform;
 }
 
 .reveal-on-scroll.is-visible,
@@ -63,9 +62,7 @@
   left: 0;
   width: 100%;
   z-index: 1000;
-  background-color: var(--color-nav-bg);
-  backdrop-filter: blur(18px) saturate(180%);
-  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  background-color: rgba(18, 18, 22, 0.92);
   border-bottom: 1px solid var(--color-nav-border);
   box-shadow: var(--color-nav-shadow);
   transition: background-color 0.35s ease, border-color 0.35s ease, box-shadow 0.35s ease;
@@ -153,9 +150,7 @@
 .mobile-nav-drawer {
   display: none;
   width: 100%;
-  background-color: var(--color-nav-bg);
-  backdrop-filter: blur(18px) saturate(180%);
-  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  background-color: rgba(18, 18, 22, 0.92);
   border-bottom: 1px solid var(--color-nav-border);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
   padding: 1.25rem 1.5rem 1.5rem;
@@ -221,7 +216,7 @@
   background-size: cover;
   background-position: center 75%;
   background-repeat: no-repeat;
-  filter: blur(8px) brightness(0.45);
+  filter: blur(4px) brightness(0.45);
   transform: scale(1.06);
   pointer-events: none;
   z-index: 0;
@@ -244,10 +239,9 @@
   top: -120px;
   left: 50%;
   transform: translateX(-50%);
-  width: 580px;
-  height: 320px;
-  background: radial-gradient(circle, rgba(224, 36, 36, 0.2) 0%, rgba(224, 36, 36, 0.06) 45%, transparent 70%);
-  filter: blur(60px);
+  width: 680px;
+  height: 380px;
+  background: radial-gradient(ellipse at center, rgba(224, 36, 36, 0.16) 0%, rgba(224, 36, 36, 0.04) 45%, transparent 72%);
   pointer-events: none;
   z-index: 2;
 }
@@ -335,9 +329,7 @@
 }
 
 .btn-hero-secondary {
-  background-color: rgba(20, 20, 24, 0.65);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background-color: rgba(20, 20, 24, 0.78);
   color: var(--color-texto);
   border: 1px solid rgba(255, 255, 255, 0.14);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);

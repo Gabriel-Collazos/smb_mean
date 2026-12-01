@@ -51,6 +51,15 @@
   [class.inicio-active]="activeSection() === 'inicio' && !isInitialLoading() && !loadError()"
   [class.lecturas-active]="activeSection() === 'lecturas' && !formLibroOpen() && !isInitialLoading() && !loadError()">
 
+  @if (inactividadAvisoVisible()) {
+    <div class="alert alert-warning config-inactivity-alert" role="alert">
+      <span>Tu sesión se cerrará en 60 segundos por inactividad.</span>
+      <button type="button" class="smb-btn smb-btn-secondary" (click)="seguirConectado()">
+        Seguir conectado
+      </button>
+    </div>
+  }
+
   <!-- Estado de carga inicial -->
   @if (isInitialLoading()) {
     <div class="smb-loading-state" aria-busy="true" aria-label="Cargando panel general">
@@ -133,10 +142,10 @@
               <i data-lucide="calendar-check" class="icon-primario icon-sm"></i>
               <h2 class="inicio-card-title mb-0">Constancia semanal</h2>
             </div>
-            <p class="inicio-streak-sub mb-0">{{ constanciaSemanal().diasActivos }} de 7 días esta semana</p>
+            <p class="inicio-streak-sub mb-0">{{ constanciaSemanal().subtexto }}</p>
           </div>
         </div>
-        <div class="inicio-week-grid" aria-label="Días activos de lunes a domingo">
+        <div class="inicio-week-grid" [attr.aria-label]="prefPrimerDia() === 'domingo' ? 'Días activos de domingo a sábado' : 'Días activos de lunes a domingo'">
           @for (dia of constanciaSemanal().dias; track dia.fecha) {
             <div class="inicio-day-col">
               <span class="inicio-day-label">{{ dia.letra }}</span>
@@ -888,59 +897,50 @@
 
 <!-- Modal nativo puro para añadir ejercicio a una rutina -->
 @if (modalEjercicioOpen()) {
-  <div class="modal-overlay show" role="dialog" aria-modal="true">
-    <div class="modal-box">
-      <div class="modal-header">
-        <h2 class="h6 fw-bold inline-flex items-center gap-2">
-          <i data-lucide="dumbbell" class="icon-primario icon-sm"></i>
-          <span>Agregar ejercicio a: {{ activeRutinaForEjercicio()?.nombre }}</span>
-        </h2>
-        <button type="button" class="btn-close" (click)="cerrarModalEjercicio()" aria-label="Cerrar modal">
+  <div class="modal-overlay smb-modal-overlay show" [class.closing]="isClosingEjercicio()" (click)="onEjercicioBackdropClick($event)">
+    <div class="modal-box smb-modal-box" [class.closing]="isClosingEjercicio()" role="dialog" aria-modal="true" aria-labelledby="ejercicio-modal-title">
+      <div class="modal-header config-header">
+        <div class="config-header-text">
+          <h2 id="ejercicio-modal-title" class="config-section-title mb-0">
+            Agregar ejercicio a: {{ activeRutinaForEjercicio()?.nombre }}
+          </h2>
+          <p class="config-section-subtitle mb-0">Define las series, repeticiones y notas técnicas del ejercicio.</p>
+        </div>
+        <button type="button" class="smb-btn-icon config-close-btn" (click)="cerrarModalEjercicio()" aria-label="Cerrar modal">
           <i data-lucide="x" class="icon-sm"></i>
         </button>
       </div>
-      <form (ngSubmit)="guardarEjercicio()">
-        <div class="modal-body">
-          <div class="form-group mb-3">
-            <label for="ejercicio-nombre" class="form-label small">Nombre del ejercicio</label>
-            <input type="text" class="form-control" id="ejercicio-nombre" name="ejNombre"
+      <form (ngSubmit)="guardarEjercicio()" class="smb-modal-form">
+        <div class="modal-body config-body config-body--single">
+          <div class="smb-form-group mb-3">
+            <label for="ejercicio-nombre" class="config-field-label">Nombre del ejercicio</label>
+            <input type="text" class="smb-input" id="ejercicio-nombre" name="ejNombre"
               [(ngModel)]="nuevoEjercicio.nombre" placeholder="Ej. Flexiones de pecho" required>
           </div>
-          <div class="grid grid-cols-2 mb-3">
-            <div class="form-group mb-0">
-              <label for="ejercicio-series" class="form-label small inline-flex items-center gap-1">
-                <i data-lucide="repeat" class="icon-xs text-muted-custom"></i>
-                <span>Series</span>
-              </label>
-              <input type="number" min="1" max="100" class="form-control" id="ejercicio-series" name="ejSeries"
+          <div class="config-fields-grid mb-3">
+            <div class="smb-form-group mb-0">
+              <label for="ejercicio-series" class="config-field-label">Series</label>
+              <input type="number" min="1" max="100" class="smb-input" id="ejercicio-series" name="ejSeries"
                 [(ngModel)]="nuevoEjercicio.series" required>
             </div>
-            <div class="form-group mb-0">
-              <label for="ejercicio-repeticiones" class="form-label small inline-flex items-center gap-1">
-                <i data-lucide="hash" class="icon-xs text-muted-custom"></i>
-                <span>Repeticiones</span>
-              </label>
-              <input type="number" min="1" max="500" class="form-control" id="ejercicio-repeticiones" name="ejReps"
+            <div class="smb-form-group mb-0">
+              <label for="ejercicio-repeticiones" class="config-field-label">Repeticiones</label>
+              <input type="number" min="1" max="500" class="smb-input" id="ejercicio-repeticiones" name="ejReps"
                 [(ngModel)]="nuevoEjercicio.repeticiones" required>
             </div>
           </div>
-          <div class="form-group mb-2">
-            <label for="ejercicio-notas" class="form-label small inline-flex items-center gap-1">
-              <i data-lucide="file-text" class="icon-xs text-muted-custom"></i>
-              <span>Notas de técnica</span>
-            </label>
-            <input type="text" class="form-control" id="ejercicio-notas" name="ejNotas"
+          <div class="smb-form-group mb-0">
+            <label for="ejercicio-notas" class="config-field-label">Notas de técnica</label>
+            <input type="text" class="smb-input" id="ejercicio-notas" name="ejNotas"
               [(ngModel)]="nuevoEjercicio.notas" placeholder="Ej. Pausa de 1 seg en contracción">
           </div>
         </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-sm btn-smb-secondary" (click)="cerrarModalEjercicio()">
-            <i data-lucide="x" class="icon-sm"></i>
-            <span>Cancelar</span>
+        <div class="modal-footer config-footer">
+          <button type="button" class="smb-btn smb-btn-secondary" (click)="cerrarModalEjercicio()">
+            Cancelar
           </button>
-          <button type="submit" class="btn btn-sm btn-smb-primary">
-            <i data-lucide="check" class="icon-sm"></i>
-            <span>Guardar ejercicio</span>
+          <button type="submit" class="smb-btn smb-btn-primary">
+            Agregar ejercicio
           </button>
         </div>
       </form>
@@ -948,189 +948,675 @@
   </div>
 }
 
-<!-- Modal Flotante de Configuración Estilo Claude (2 Columnas) -->
+<!-- Modal de Configuración (2 Columnas) -->
 @if (configModalOpen()) {
-  <div class="modal-overlay config-overlay show" role="dialog" aria-modal="true" (click)="onBackdropClick($event)">
-    <div class="config-modal-box">
+  <div class="modal-overlay config-overlay show" [class.closing]="isClosingConfig()" (click)="onBackdropClick($event)">
+    <div class="config-modal-box" [class.closing]="isClosingConfig()" role="dialog" aria-modal="true" aria-labelledby="config-modal-title">
       <!-- Columna Izquierda: Menú Lateral del Modal -->
       <aside class="config-sidebar">
-        <div>
+        <div class="config-sidebar-top">
           <div class="config-sidebar-header">
-            <i data-lucide="settings" class="icon-sm icon-primario"></i>
-            <h2 class="h6 fw-bold mb-0">Configuración</h2>
+            <h2 id="config-modal-title" class="config-sidebar-title mb-0">Configuración</h2>
           </div>
 
-          <nav class="config-nav">
-            <button type="button" class="config-nav-item" [class.active]="tabConfig() === 'perfil'" (click)="setTabConfig('perfil')">
-              <i data-lucide="user" class="icon-sm"></i>
-              <span>Cuenta y Perfil</span>
-            </button>
-            <button type="button" class="config-nav-item" [class.active]="tabConfig() === 'seguridad'" (click)="setTabConfig('seguridad')">
-              <i data-lucide="shield" class="icon-sm"></i>
-              <span>Seguridad</span>
-            </button>
+          <nav class="config-nav" role="tablist" aria-label="Secciones de configuración" (keydown)="onTablistKeydown($event)">
+            <div class="config-nav-group">
+              <button type="button" id="tab-btn-perfil" role="tab"
+                [attr.aria-selected]="tabConfig() === 'perfil'" aria-controls="panel-perfil"
+                [attr.tabindex]="tabConfig() === 'perfil' ? 0 : -1"
+                class="config-nav-item" [class.active]="tabConfig() === 'perfil'"
+                (click)="setTabConfig('perfil')">
+                <i data-lucide="user" class="icon-sm config-nav-icon" aria-hidden="true"></i>
+                <span class="config-nav-label">Perfil</span>
+              </button>
+              <button type="button" id="tab-btn-objetivo" role="tab"
+                [attr.aria-selected]="tabConfig() === 'objetivo'" aria-controls="panel-objetivo"
+                [attr.tabindex]="tabConfig() === 'objetivo' ? 0 : -1"
+                class="config-nav-item" [class.active]="tabConfig() === 'objetivo'"
+                (click)="setTabConfig('objetivo')">
+                <i data-lucide="target" class="icon-sm config-nav-icon" aria-hidden="true"></i>
+                <span class="config-nav-label">Objetivo</span>
+              </button>
+              <button type="button" id="tab-btn-seguridad" role="tab"
+                [attr.aria-selected]="tabConfig() === 'seguridad'" aria-controls="panel-seguridad"
+                [attr.tabindex]="tabConfig() === 'seguridad' ? 0 : -1"
+                class="config-nav-item" [class.active]="tabConfig() === 'seguridad'"
+                (click)="setTabConfig('seguridad')">
+                <i data-lucide="shield" class="icon-sm config-nav-icon" aria-hidden="true"></i>
+                <span class="config-nav-label">Seguridad</span>
+              </button>
+            </div>
+
+            <div class="config-nav-group">
+              <button type="button" id="tab-btn-preferencias" role="tab"
+                [attr.aria-selected]="tabConfig() === 'preferencias'" aria-controls="panel-preferencias"
+                [attr.tabindex]="tabConfig() === 'preferencias' ? 0 : -1"
+                class="config-nav-item" [class.active]="tabConfig() === 'preferencias'"
+                (click)="setTabConfig('preferencias')">
+                <i data-lucide="sliders-horizontal" class="icon-sm config-nav-icon" aria-hidden="true"></i>
+                <span class="config-nav-label">Preferencias</span>
+              </button>
+              <button type="button" id="tab-btn-datos" role="tab"
+                [attr.aria-selected]="tabConfig() === 'datos'" aria-controls="panel-datos"
+                [attr.tabindex]="tabConfig() === 'datos' ? 0 : -1"
+                class="config-nav-item" [class.active]="tabConfig() === 'datos'"
+                (click)="setTabConfig('datos')">
+                <i data-lucide="download" class="icon-sm config-nav-icon" aria-hidden="true"></i>
+                <span class="config-nav-label">Datos</span>
+              </button>
+              <button type="button" id="tab-btn-ayuda" role="tab"
+                [attr.aria-selected]="tabConfig() === 'ayuda'" aria-controls="panel-ayuda"
+                [attr.tabindex]="tabConfig() === 'ayuda' ? 0 : -1"
+                class="config-nav-item" [class.active]="tabConfig() === 'ayuda'"
+                (click)="setTabConfig('ayuda')">
+                <i data-lucide="circle-help" class="icon-sm config-nav-icon" aria-hidden="true"></i>
+                <span class="config-nav-label">Ayuda</span>
+              </button>
+            </div>
           </nav>
         </div>
 
         <div class="config-sidebar-footer">
-          <button type="button" class="config-logout-btn" (click)="logout()" title="Cerrar sesión de SMB">
-            <i data-lucide="log-out" class="icon-sm"></i>
-            <span>Cerrar sesión</span>
+          <button type="button" class="smb-btn smb-btn-primary w-100" (click)="logout()">
+            Cerrar sesión
           </button>
         </div>
       </aside>
 
       <!-- Columna Derecha: Panel de Contenido Dinámico -->
       <section class="config-content">
-        <div class="config-header">
-          <h3 class="h6 fw-bold mb-0">
-            @if (tabConfig() === 'perfil') { Cuenta y Perfil }
-            @if (tabConfig() === 'seguridad') { Seguridad y Contraseña }
-          </h3>
-          <button type="button" class="btn-close" (click)="cerrarModalConfig()" aria-label="Cerrar ventana">
+        <header class="config-header">
+          <div class="config-header-text">
+            <h3 class="config-section-title mb-0">
+              @if (tabConfig() === 'perfil') { Perfil }
+              @if (tabConfig() === 'objetivo') { Objetivo }
+              @if (tabConfig() === 'seguridad') { Seguridad }
+              @if (tabConfig() === 'preferencias') { Preferencias }
+              @if (tabConfig() === 'datos') { Datos }
+              @if (tabConfig() === 'ayuda') { Ayuda }
+            </h3>
+            <p class="config-section-subtitle mb-0">
+              @if (tabConfig() === 'perfil') { Tus datos personales. }
+              @if (tabConfig() === 'objetivo') { Elige el enfoque principal que guía tus recomendaciones. }
+              @if (tabConfig() === 'seguridad') { Cambia tu contraseña y protege tu cuenta. }
+              @if (tabConfig() === 'preferencias') { Ajusta cómo se comporta la app en este dispositivo. }
+              @if (tabConfig() === 'datos') { Descarga una copia de tu información. }
+              @if (tabConfig() === 'ayuda') { Atajos y respuestas rápidas. }
+            </p>
+          </div>
+          <button type="button" class="smb-btn-icon config-close-btn" (click)="cerrarModalConfig()" aria-label="Cerrar configuración">
             <i data-lucide="x" class="icon-sm"></i>
           </button>
-        </div>
+        </header>
 
         <div class="config-body">
-          <!-- PESTAÑA 1: Cuenta y Perfil -->
-          @if (tabConfig() === 'perfil') {
-            @if (alertPerfil()) {
-              <div [class]="'alert alert-' + alertPerfil()!.tipo + ' mb-3'" role="alert">
-                <i [attr.data-lucide]="alertPerfil()!.tipo === 'success' ? 'check-circle' : 'alert-circle'" class="icon-sm"></i>
-                <span>{{ alertPerfil()!.mensaje }}</span>
+          <!-- PESTAÑA 1: Perfil -->
+          <div id="panel-perfil" role="tabpanel" aria-labelledby="tab-btn-perfil"
+            class="config-panel" [class.config-panel--active]="tabConfig() === 'perfil'"
+            [attr.aria-hidden]="tabConfig() !== 'perfil'">
+            <div class="config-profile-head">
+              <div class="config-avatar-circle" aria-hidden="true">{{ perfilInicialGuardada() }}</div>
+              <div class="config-profile-meta">
+                <p class="config-profile-name mb-0">{{ authService.currentUser()?.nombre || 'Sin nombre' }}</p>
+                <p class="config-profile-email mb-0">{{ authService.currentUser()?.correo || '' }}</p>
               </div>
-            }
+            </div>
 
-            <form (ngSubmit)="guardarPerfil()">
-              <div class="grid grid-cols-2 mb-3">
-                <div class="form-group mb-0">
-                  <label for="cfg-nombre" class="form-label small">
-                    <i data-lucide="user" class="icon-xs text-muted-custom"></i>
-                    <span>Nombre completo *</span>
-                  </label>
-                  <input type="text" class="form-control" id="cfg-nombre" name="nombre"
-                    [(ngModel)]="perfilForm.nombre" required>
+            <form id="form-config-perfil" (ngSubmit)="guardarPerfil()" class="config-form">
+              <div class="config-fields-grid">
+                <div class="smb-form-group mb-0">
+                  <label for="cfg-nombre" class="config-field-label">Nombre completo *</label>
+                  <input type="text" class="smb-input" id="cfg-nombre" name="nombre"
+                    autocomplete="name" [(ngModel)]="perfilForm.nombre" required>
                 </div>
-                <div class="form-group mb-0">
-                  <label for="cfg-correo" class="form-label small">
-                    <i data-lucide="mail" class="icon-xs text-muted-custom"></i>
-                    <span>Correo electrónico *</span>
-                  </label>
-                  <input type="email" class="form-control" id="cfg-correo" name="correo"
-                    [(ngModel)]="perfilForm.correo" required>
+                <div class="smb-form-group mb-0">
+                  <label for="cfg-correo" class="config-field-label">Correo electrónico *</label>
+                  <input type="email" class="smb-input" id="cfg-correo" name="correo"
+                    autocomplete="email" [(ngModel)]="perfilForm.correo" required>
                 </div>
-              </div>
-
-              <div class="grid grid-cols-2 mb-3">
-                <div class="form-group mb-0">
-                  <label for="cfg-fecha" class="form-label small flex justify-between items-center">
-                    <span class="inline-flex items-center gap-1">
-                      <i data-lucide="calendar" class="icon-xs text-muted-custom"></i>
-                      <span>Fecha de nacimiento</span>
-                    </span>
-                    @if (edadCalculada() !== null) {
-                      <span class="badge badge-light font-monospace">{{ edadCalculada() }} años</span>
-                    }
-                  </label>
-                  <input type="date" class="form-control" id="cfg-fecha" name="fechaNacimiento"
+                <div class="smb-form-group mb-0">
+                  <label for="cfg-fecha" class="config-field-label">Fecha de nacimiento</label>
+                  <input type="date" class="smb-input" id="cfg-fecha" name="fechaNacimiento"
                     [ngModel]="perfilFechaNacimiento()" (ngModelChange)="onFechaNacimientoChange($event)" [max]="maxDate">
+                  @if (edadCalculada() !== null) {
+                    <p class="config-field-hint mb-0">{{ edadCalculada() }} años</p>
+                  }
                 </div>
-                <div class="form-group mb-0">
-                  <label for="cfg-peso" class="form-label small">
-                    <i data-lucide="scale" class="icon-xs text-muted-custom"></i>
-                    <span>Peso corporal (kg)</span>
-                  </label>
-                  <input type="number" step="0.1" min="20" max="350" class="form-control" id="cfg-peso" name="peso"
+                <div class="smb-form-group mb-0">
+                  <label for="cfg-peso" class="config-field-label">Peso corporal (kg)</label>
+                  <input type="number" step="0.1" min="20" max="350" inputmode="decimal" class="smb-input" id="cfg-peso" name="peso"
                     [(ngModel)]="perfilForm.peso" placeholder="Ej. 70.5">
                 </div>
               </div>
+            </form>
 
-              <div class="form-group mb-4">
-                <label class="form-label small mb-2">
-                  <i data-lucide="target" class="icon-xs text-muted-custom"></i>
-                  <span>Objetivo principal de bienestar</span>
-                </label>
-                <div class="chips-container mb-2">
+            <div class="config-group-block">
+              <h4 class="config-group-heading mb-0">Tu actividad</h4>
+              <div class="config-activity-grid">
+                <div class="config-activity-item">
+                  <span class="config-activity-value">{{ rutinas().length }}</span>
+                  <span class="config-activity-label">Rutinas</span>
+                </div>
+                <div class="config-activity-item">
+                  <span class="config-activity-value">{{ sesiones().length }}</span>
+                  <span class="config-activity-label">Sesiones</span>
+                </div>
+                <div class="config-activity-item">
+                  <span class="config-activity-value">{{ libros().length }}</span>
+                  <span class="config-activity-label">Libros</span>
+                </div>
+                <div class="config-activity-item">
+                  <span class="config-activity-value">{{ ultimaSesionFecha() }}</span>
+                  <span class="config-activity-label">Última sesión</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- PESTAÑA 2: Objetivo -->
+          <div id="panel-objetivo" role="tabpanel" aria-labelledby="tab-btn-objetivo"
+            class="config-panel" [class.config-panel--active]="tabConfig() === 'objetivo'"
+            [attr.aria-hidden]="tabConfig() !== 'objetivo'">
+            <div class="config-form">
+              <div class="smb-form-group mb-0">
+                <span class="config-field-label">Objetivo principal de bienestar</span>
+                <div class="config-chips-grid">
                   @for (chip of chipsObjetivos; track chip) {
-                    <button type="button" class="chip-item" [class.active]="cfgObjetivoTipo() === chip"
+                    <button type="button" class="smb-chip config-chip" [class.active]="cfgObjetivoTipo() === chip"
+                      [attr.aria-pressed]="cfgObjetivoTipo() === chip"
                       (click)="seleccionarChipObjetivo(chip)">
-                      <i data-lucide="check" class="chip-check-icon"></i>
-                      <span>{{ chip }}</span>
+                      {{ chip }}
                     </button>
                   }
-                  <button type="button" class="chip-item" [class.active]="cfgObjetivoTipo() === 'otro'"
+                  <button type="button" class="smb-chip config-chip config-chip-custom" [class.active]="cfgObjetivoTipo() === 'otro'"
+                    [attr.aria-pressed]="cfgObjetivoTipo() === 'otro'"
                     (click)="cfgObjetivoTipo.set('otro')">
-                    <i data-lucide="edit-2" class="chip-check-icon"></i>
-                    <span>Personalizado</span>
+                    Personalizado
                   </button>
                 </div>
 
                 @if (cfgObjetivoTipo() === 'otro') {
-                  <div class="step-fade-in mt-2">
-                    <input type="text" class="form-control" id="cfg-objetivo-custom" name="objetivoCustom"
+                  <div class="config-custom-objective">
+                    <input type="text" class="smb-input" id="cfg-objetivo-custom" name="objetivoCustom"
+                      form="form-config-perfil"
                       [ngModel]="cfgObjetivoPersonalizado()" (ngModelChange)="cfgObjetivoPersonalizado.set($event)"
                       placeholder="Ej. Correr 5km y leer 1 libro al mes" maxlength="120" required>
                   </div>
                 }
               </div>
 
-              <div class="flex justify-end gap-2">
-                <button type="submit" class="btn btn-sm btn-smb-primary" [disabled]="isSavingPerfil()">
-                  <i data-lucide="check" class="icon-sm"></i>
-                  <span>{{ isSavingPerfil() ? 'Guardando...' : 'Guardar cambios' }}</span>
-                </button>
-              </div>
-            </form>
-          }
-
-          <!-- PESTAÑA 2: Seguridad -->
-          @if (tabConfig() === 'seguridad') {
-            @if (alertPassword()) {
-              <div [class]="'alert alert-' + alertPassword()!.tipo + ' mb-3'" role="alert">
-                <i [attr.data-lucide]="alertPassword()!.tipo === 'success' ? 'check-circle' : 'alert-circle'" class="icon-sm"></i>
-                <span>{{ alertPassword()!.mensaje }}</span>
-              </div>
-            }
-
-            <form (ngSubmit)="cambiarPassword()">
-              <div class="form-group mb-3">
-                <label for="pwd-actual" class="form-label small">
-                  <i data-lucide="lock" class="icon-xs text-muted-custom"></i>
-                  <span>Contraseña actual *</span>
-                </label>
-                <input type="password" class="form-control" id="pwd-actual" name="passwordActual"
-                  [(ngModel)]="passwordForm.passwordActual" placeholder="Ingresa tu contraseña actual" required>
-              </div>
-
-              <div class="grid grid-cols-2 mb-4">
-                <div class="form-group mb-0">
-                  <label for="pwd-nueva" class="form-label small">
-                    <i data-lucide="key" class="icon-xs text-muted-custom"></i>
-                    <span>Nueva contraseña *</span>
-                  </label>
-                  <input type="password" class="form-control" id="pwd-nueva" name="passwordNueva"
-                    [(ngModel)]="passwordForm.passwordNueva" placeholder="Mínimo 6 caracteres" required minlength="6">
+              <div class="config-setting-row">
+                <div class="config-setting-info">
+                  <label for="pref-meta-semanal" class="config-setting-title mb-0">Meta semanal</label>
+                  <p class="config-setting-desc mb-0">Cuántos días a la semana quieres entrenar.</p>
                 </div>
-                <div class="form-group mb-0">
-                  <label for="pwd-confirm" class="form-label small">
-                    <i data-lucide="check-check" class="icon-xs text-muted-custom"></i>
-                    <span>Confirmar nueva contraseña *</span>
-                  </label>
-                  <input type="password" class="form-control" id="pwd-confirm" name="confirmarPassword"
-                    [(ngModel)]="passwordForm.confirmarPassword" placeholder="Repite la nueva contraseña" required minlength="6">
+                <select id="pref-meta-semanal" class="smb-select config-pref-select"
+                  [ngModel]="prefMetaSemanal()" (ngModelChange)="onMetaSemanalChange($event)">
+                  <option value="Sin meta">Sin meta</option>
+                  <option value="1">1 día</option>
+                  <option value="2">2 días</option>
+                  <option value="3">3 días</option>
+                  <option value="4">4 días</option>
+                  <option value="5">5 días</option>
+                  <option value="6">6 días</option>
+                  <option value="7">7 días</option>
+                </select>
+              </div>
+
+              <div class="config-group-block">
+                <h4 class="config-group-heading mb-0">Vista previa</h4>
+                <div class="config-preview-card">
+                  <p class="config-setting-desc mb-0">Así verás tu recomendación en Inicio:</p>
+                  <p class="config-preview-text mb-0">{{ vistaPreviaObjetivoConsejo() }}</p>
                 </div>
               </div>
+            </div>
+          </div>
 
-              <div class="flex justify-end gap-2">
-                <button type="submit" class="btn btn-sm btn-smb-primary" [disabled]="isSavingPassword()">
-                  <i data-lucide="shield-check" class="icon-sm"></i>
-                  <span>{{ isSavingPassword() ? 'Actualizando...' : 'Actualizar contraseña' }}</span>
+          <!-- PESTAÑA 3: Seguridad -->
+          <div id="panel-seguridad" role="tabpanel" aria-labelledby="tab-btn-seguridad"
+            class="config-panel" [class.config-panel--active]="tabConfig() === 'seguridad'"
+            [attr.aria-hidden]="tabConfig() !== 'seguridad'">
+            <div class="config-group-block config-group-block--first">
+              <h4 class="config-group-heading mb-0">Contraseña</h4>
+              <form id="form-config-seguridad" (ngSubmit)="cambiarPassword()" class="config-form">
+                <div class="smb-form-group mb-0">
+                  <label for="pwd-actual" class="config-field-label">Contraseña actual *</label>
+                  <div class="config-password-wrap">
+                    <input [type]="showPasswordActual() ? 'text' : 'password'" class="smb-input config-password-input"
+                      id="pwd-actual" name="passwordActual" autocomplete="current-password"
+                      [(ngModel)]="passwordForm.passwordActual" placeholder="Ingresa tu contraseña actual" required>
+                    <button type="button" class="smb-btn-icon config-password-toggle"
+                      [attr.aria-label]="showPasswordActual() ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+                      [attr.aria-pressed]="showPasswordActual()"
+                      (click)="togglePasswordVisibility('actual')">
+                      <span class="config-eye-icon" [hidden]="showPasswordActual()">
+                        <i data-lucide="eye" class="icon-sm"></i>
+                      </span>
+                      <span class="config-eye-icon" [hidden]="!showPasswordActual()">
+                        <i data-lucide="eye-off" class="icon-sm"></i>
+                      </span>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="config-fields-grid">
+                  <div class="smb-form-group mb-0">
+                    <label for="pwd-nueva" class="config-field-label">Nueva contraseña *</label>
+                    <div class="config-password-wrap">
+                      <input [type]="showPasswordNueva() ? 'text' : 'password'" class="smb-input config-password-input"
+                        id="pwd-nueva" name="passwordNueva" autocomplete="new-password"
+                        [(ngModel)]="passwordForm.passwordNueva" placeholder="Mínimo 6 caracteres" required minlength="6">
+                      <button type="button" class="smb-btn-icon config-password-toggle"
+                        [attr.aria-label]="showPasswordNueva() ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+                        [attr.aria-pressed]="showPasswordNueva()"
+                        (click)="togglePasswordVisibility('nueva')">
+                        <span class="config-eye-icon" [hidden]="showPasswordNueva()">
+                          <i data-lucide="eye" class="icon-sm"></i>
+                        </span>
+                        <span class="config-eye-icon" [hidden]="!showPasswordNueva()">
+                          <i data-lucide="eye-off" class="icon-sm"></i>
+                        </span>
+                      </button>
+                    </div>
+                    @if (passwordForm.passwordNueva.length > 0) {
+                      @let strength = getPasswordStrength();
+                      <div class="config-strength-row" aria-live="polite">
+                        <div class="config-strength-bars" aria-hidden="true">
+                          <span class="config-strength-seg" [class.active]="strength.segments >= 1" [attr.data-level]="strength.segments >= 1 ? strength.level : null"></span>
+                          <span class="config-strength-seg" [class.active]="strength.segments >= 2" [attr.data-level]="strength.segments >= 2 ? strength.level : null"></span>
+                          <span class="config-strength-seg" [class.active]="strength.segments >= 3" [attr.data-level]="strength.segments >= 3 ? strength.level : null"></span>
+                        </div>
+                        <span class="config-strength-label">{{ strength.label }}</span>
+                      </div>
+                    }
+                    <p class="config-field-hint mb-0">Mínimo 6 caracteres. Mejor si mezclas letras, números y símbolos.</p>
+                    @if (passwordForm.passwordNueva.length > 0 && passwordForm.passwordNueva.length < 6) {
+                      <p class="config-field-error mb-0">Mínimo 6 caracteres</p>
+                    }
+                  </div>
+                  <div class="smb-form-group mb-0">
+                    <label for="pwd-confirm" class="config-field-label">Confirmar nueva contraseña *</label>
+                    <div class="config-password-wrap">
+                      <input [type]="showPasswordConfirmar() ? 'text' : 'password'" class="smb-input config-password-input"
+                        id="pwd-confirm" name="confirmarPassword" autocomplete="new-password"
+                        [(ngModel)]="passwordForm.confirmarPassword" placeholder="Repite la nueva contraseña" required minlength="6">
+                      <button type="button" class="smb-btn-icon config-password-toggle"
+                        [attr.aria-label]="showPasswordConfirmar() ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+                        [attr.aria-pressed]="showPasswordConfirmar()"
+                        (click)="togglePasswordVisibility('confirmar')">
+                        <span class="config-eye-icon" [hidden]="showPasswordConfirmar()">
+                          <i data-lucide="eye" class="icon-sm"></i>
+                        </span>
+                        <span class="config-eye-icon" [hidden]="!showPasswordConfirmar()">
+                          <i data-lucide="eye-off" class="icon-sm"></i>
+                        </span>
+                      </button>
+                    </div>
+                    @if (passwordForm.confirmarPassword.length > 0 && passwordForm.passwordNueva !== passwordForm.confirmarPassword) {
+                      <p class="config-field-error mb-0">Las contraseñas no coinciden</p>
+                    }
+                  </div>
+                </div>
+              </form>
+            </div>
+
+            <div class="config-group-block">
+              <h4 class="config-group-heading mb-0">Sesión</h4>
+              <div class="config-setting-row">
+                <div class="config-setting-info">
+                  <label for="pref-inactividad" class="config-setting-title mb-0">Cerrar sesión por inactividad</label>
+                  <p class="config-setting-desc mb-0">Cierra tu sesión tras un tiempo sin actividad. Funciona mientras esta pestaña esté abierta.</p>
+                </div>
+                <select id="pref-inactividad" class="smb-select config-pref-select"
+                  [ngModel]="prefInactividad()" (ngModelChange)="onInactividadChange($event)">
+                  <option value="nunca">Nunca</option>
+                  <option value="15">15 minutos</option>
+                  <option value="30">30 minutos</option>
+                  <option value="60">60 minutos</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- PESTAÑA 4: Preferencias -->
+          <div id="panel-preferencias" role="tabpanel" aria-labelledby="tab-btn-preferencias"
+            class="config-panel" [class.config-panel--active]="tabConfig() === 'preferencias'"
+            [attr.aria-hidden]="tabConfig() !== 'preferencias'">
+            <div class="config-rows-list">
+              <div class="config-setting-row">
+                <div class="config-setting-info">
+                  <label for="pref-vista-inicial" class="config-setting-title mb-0">Vista inicial</label>
+                  <p class="config-setting-desc mb-0">La pantalla que se abre al entrar a la app.</p>
+                </div>
+                <select id="pref-vista-inicial" class="smb-select config-pref-select"
+                  [ngModel]="prefVistaInicial()" (ngModelChange)="onVistaInicialChange($event)">
+                  <option value="inicio">Inicio</option>
+                  <option value="progreso">Progreso</option>
+                  <option value="rutinas">Rutinas</option>
+                  <option value="lecturas">Lecturas</option>
+                </select>
+              </div>
+
+              <div class="config-setting-row">
+                <div class="config-setting-info">
+                  <span id="pref-motion-label" class="config-setting-title">Reducir animaciones</span>
+                  <p class="config-setting-desc mb-0">Desactiva las transiciones y animaciones de la app.</p>
+                </div>
+                <button type="button" role="switch"
+                  [attr.aria-checked]="prefReducirAnimaciones()"
+                  aria-labelledby="pref-motion-label"
+                  class="config-switch" [class.active]="prefReducirAnimaciones()"
+                  (click)="toggleReducirAnimaciones()">
+                  <span class="config-switch-thumb" aria-hidden="true"></span>
                 </button>
               </div>
-            </form>
-          }
+
+              <div class="config-setting-row">
+                <div class="config-setting-info">
+                  <label for="pref-primer-dia" class="config-setting-title mb-0">Primer día de la semana</label>
+                  <p class="config-setting-desc mb-0">Cómo se ordena la semana en Inicio.</p>
+                </div>
+                <select id="pref-primer-dia" class="smb-select config-pref-select"
+                  [ngModel]="prefPrimerDia()" (ngModelChange)="onPrimerDiaChange($event)">
+                  <option value="lunes">Lunes</option>
+                  <option value="domingo">Domingo</option>
+                </select>
+              </div>
+
+              <div class="config-setting-row">
+                <div class="config-setting-info">
+                  <span class="config-setting-title">Restablecer preferencias</span>
+                  <p class="config-setting-desc mb-0">Vuelve a los valores iniciales de esta pestaña.</p>
+                </div>
+                @if (!confirmandoRestablecerPrefs()) {
+                  <button type="button" class="smb-btn smb-btn-secondary config-row-btn"
+                    (click)="iniciarRestablecerPrefs()">
+                    Restablecer
+                  </button>
+                } @else {
+                  <div class="config-row-actions">
+                    <button type="button" class="smb-btn smb-btn-secondary config-row-btn"
+                      (click)="cancelarRestablecerPrefs()">
+                      Cancelar
+                    </button>
+                    <button type="button" class="smb-btn smb-btn-primary config-row-btn"
+                      (click)="confirmarRestablecerPrefs()">
+                      Confirmar
+                    </button>
+                  </div>
+                }
+              </div>
+            </div>
+
+            <p class="config-panel-note mb-0">Estas preferencias se guardan solo en este dispositivo.</p>
+          </div>
+
+          <!-- PESTAÑA 5: Datos -->
+          <div id="panel-datos" role="tabpanel" aria-labelledby="tab-btn-datos"
+            class="config-panel" [class.config-panel--active]="tabConfig() === 'datos'"
+            [attr.aria-hidden]="tabConfig() !== 'datos'">
+            <p class="config-panel-summary mb-0">{{ resumenDatosTexto() }}</p>
+
+            <div class="config-group-block">
+              <h4 class="config-group-heading mb-0">Copia completa</h4>
+              <div class="config-rows-list">
+                <div class="config-setting-row">
+                  <div class="config-setting-info">
+                    <span class="config-setting-title">Descargar todos mis datos</span>
+                    <p class="config-setting-desc mb-0">Un archivo JSON con tu perfil, rutinas, sesiones y libros.</p>
+                    @if (isInitialLoading()) {
+                      <p class="config-field-hint mb-0">Esperando carga de datos...</p>
+                    }
+                  </div>
+                  <button type="button" class="smb-btn smb-btn-secondary config-row-btn"
+                    [disabled]="isInitialLoading() || isExportingDatos()"
+                    (click)="descargarDatosJson()">
+                    Descargar JSON
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="config-group-block">
+              <h4 class="config-group-heading mb-0">Tablas para Excel</h4>
+              <div class="config-rows-list">
+                <div class="config-setting-row">
+                  <div class="config-setting-info">
+                    <span class="config-setting-title">Sesiones</span>
+                    <p class="config-setting-desc mb-0">Historial de entrenamientos con fecha, rutina, peso y notas.</p>
+                    @if (isInitialLoading()) {
+                      <p class="config-field-hint mb-0">Cargando...</p>
+                    } @else if (sesiones().length === 0) {
+                      <p class="config-field-hint mb-0">Sin sesiones.</p>
+                    }
+                  </div>
+                  <button type="button" class="smb-btn smb-btn-secondary config-row-btn"
+                    [disabled]="isInitialLoading() || sesiones().length === 0 || isExportingDatos()"
+                    (click)="descargarSesionesCsv()">
+                    Descargar CSV
+                  </button>
+                </div>
+
+                <div class="config-setting-row">
+                  <div class="config-setting-info">
+                    <span class="config-setting-title">Rutinas</span>
+                    <p class="config-setting-desc mb-0">Tus rutinas y ejercicios con series, repeticiones y notas.</p>
+                    @if (isInitialLoading()) {
+                      <p class="config-field-hint mb-0">Cargando...</p>
+                    } @else if (rutinas().length === 0) {
+                      <p class="config-field-hint mb-0">Sin rutinas.</p>
+                    }
+                  </div>
+                  <button type="button" class="smb-btn smb-btn-secondary config-row-btn"
+                    [disabled]="isInitialLoading() || rutinas().length === 0 || isExportingDatos()"
+                    (click)="descargarRutinasCsv()">
+                    Descargar CSV
+                  </button>
+                </div>
+
+                <div class="config-setting-row">
+                  <div class="config-setting-info">
+                    <span class="config-setting-title">Libros</span>
+                    <p class="config-setting-desc mb-0">Tu biblioteca con autor, categoría, estado y descripción.</p>
+                    @if (isInitialLoading()) {
+                      <p class="config-field-hint mb-0">Cargando...</p>
+                    } @else if (libros().length === 0) {
+                      <p class="config-field-hint mb-0">Sin libros.</p>
+                    }
+                  </div>
+                  <button type="button" class="smb-btn smb-btn-secondary config-row-btn"
+                    [disabled]="isInitialLoading() || libros().length === 0 || isExportingDatos()"
+                    (click)="descargarLibrosCsv()">
+                    Descargar CSV
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <p class="config-panel-note mb-0">El archivo contiene datos personales. Guárdalo en un lugar seguro.</p>
+          </div>
+
+          <!-- PESTAÑA 6: Ayuda -->
+          <div id="panel-ayuda" role="tabpanel" aria-labelledby="tab-btn-ayuda"
+            class="config-panel" [class.config-panel--active]="tabConfig() === 'ayuda'"
+            [attr.aria-hidden]="tabConfig() !== 'ayuda'">
+            <div class="config-group-block config-group-block--first">
+              <h4 class="config-group-heading mb-0">Atajos de teclado</h4>
+              <div class="config-rows-list">
+                <div class="config-help-row">
+                  <span class="config-help-key">Escape</span>
+                  <span class="config-setting-desc">Cerrar el modal</span>
+                </div>
+                <div class="config-help-row">
+                  <span class="config-help-key">Flecha arriba / abajo</span>
+                  <span class="config-setting-desc">Cambiar de pestaña</span>
+                </div>
+                <div class="config-help-row">
+                  <span class="config-help-key">Tab</span>
+                  <span class="config-setting-desc">Moverse entre campos</span>
+                </div>
+                <div class="config-help-row">
+                  <span class="config-help-key">Enter</span>
+                  <span class="config-setting-desc">Enviar el formulario de la pestaña activa</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="config-group-block">
+              <h4 class="config-group-heading mb-0">Preguntas frecuentes</h4>
+              <div class="config-rows-list">
+                <div class="config-faq-item">
+                  <button type="button" class="config-faq-trigger"
+                    [attr.aria-expanded]="faqAbiertaIndex() === 0"
+                    aria-controls="faq-ans-0"
+                    (click)="toggleFaq(0)">
+                    <span class="config-faq-question">¿Cómo registro un entrenamiento?</span>
+                    <span class="config-faq-indicator" aria-hidden="true">{{ faqAbiertaIndex() === 0 ? '−' : '+' }}</span>
+                  </button>
+                  <div id="faq-ans-0" class="config-faq-answer" [hidden]="faqAbiertaIndex() !== 0">
+                    <p class="config-setting-desc mb-0">Desde Rutinas pulsa «Completar hoy» en la rutina que hiciste, o desde Progreso usa «Registrar sesión» para anotar fecha, peso y notas.</p>
+                  </div>
+                </div>
+
+                <div class="config-faq-item">
+                  <button type="button" class="config-faq-trigger"
+                    [attr.aria-expanded]="faqAbiertaIndex() === 1"
+                    aria-controls="faq-ans-1"
+                    (click)="toggleFaq(1)">
+                    <span class="config-faq-question">¿Cómo cambio el estado de un libro?</span>
+                    <span class="config-faq-indicator" aria-hidden="true">{{ faqAbiertaIndex() === 1 ? '−' : '+' }}</span>
+                  </button>
+                  <div id="faq-ans-1" class="config-faq-answer" [hidden]="faqAbiertaIndex() !== 1">
+                    <p class="config-setting-desc mb-0">En Lecturas, el botón de cada tarjeta lo pasa a Leyendo, Terminado o de nuevo a Leyendo.</p>
+                  </div>
+                </div>
+
+                <div class="config-faq-item">
+                  <button type="button" class="config-faq-trigger"
+                    [attr.aria-expanded]="faqAbiertaIndex() === 2"
+                    aria-controls="faq-ans-2"
+                    (click)="toggleFaq(2)">
+                    <span class="config-faq-question">¿Cómo cambio mi objetivo?</span>
+                    <span class="config-faq-indicator" aria-hidden="true">{{ faqAbiertaIndex() === 2 ? '−' : '+' }}</span>
+                  </button>
+                  <div id="faq-ans-2" class="config-faq-answer" [hidden]="faqAbiertaIndex() !== 2">
+                    <p class="config-setting-desc mb-0">En Configuración, pestaña Objetivo, o con el botón «Modificar» de Inicio.</p>
+                  </div>
+                </div>
+
+                <div class="config-faq-item">
+                  <button type="button" class="config-faq-trigger"
+                    [attr.aria-expanded]="faqAbiertaIndex() === 3"
+                    aria-controls="faq-ans-3"
+                    (click)="toggleFaq(3)">
+                    <span class="config-faq-question">¿Dónde se guardan mis datos?</span>
+                    <span class="config-faq-indicator" aria-hidden="true">{{ faqAbiertaIndex() === 3 ? '−' : '+' }}</span>
+                  </button>
+                  <div id="faq-ans-3" class="config-faq-answer" [hidden]="faqAbiertaIndex() !== 3">
+                    <p class="config-setting-desc mb-0">Tu perfil, rutinas, sesiones y libros se guardan en tu cuenta. Las preferencias de este modal solo en este dispositivo.</p>
+                  </div>
+                </div>
+
+                <div class="config-faq-item">
+                  <button type="button" class="config-faq-trigger"
+                    [attr.aria-expanded]="faqAbiertaIndex() === 4"
+                    aria-controls="faq-ans-4"
+                    (click)="toggleFaq(4)">
+                    <span class="config-faq-question">¿Cómo descargo mi información?</span>
+                    <span class="config-faq-indicator" aria-hidden="true">{{ faqAbiertaIndex() === 4 ? '−' : '+' }}</span>
+                  </button>
+                  <div id="faq-ans-4" class="config-faq-answer" [hidden]="faqAbiertaIndex() !== 4">
+                    <p class="config-setting-desc mb-0">En Configuración, pestaña Datos.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="config-group-block">
+              <h4 class="config-group-heading mb-0">Acerca de SMB</h4>
+              <p class="config-setting-title mb-0">SMB — Salud Mental y Bienestar</p>
+              <p class="config-setting-desc mb-0">Tus datos se guardan en tu cuenta y se sincronizan con la base de datos.</p>
+            </div>
+
+            <div class="config-group-block">
+              <div class="config-setting-row">
+                <div class="config-setting-info">
+                  <span class="config-setting-title">Información de la app</span>
+                  <p class="config-setting-desc mb-0">Copia datos técnicos para pedir ayuda.</p>
+                </div>
+                <button type="button" class="smb-btn smb-btn-secondary config-row-btn" (click)="copiarInfoApp()">
+                  Copiar
+                </button>
+              </div>
+              @if (infoAppTextoFallback()) {
+                <textarea class="smb-textarea config-info-fallback" rows="4" readonly [value]="infoAppTextoFallback()"></textarea>
+              }
+            </div>
+          </div>
         </div>
+
+        @if ((tabConfig() === 'perfil' || tabConfig() === 'objetivo') && alertPerfil()) {
+          <div class="config-alert-wrap">
+            <div [class]="'alert alert-' + alertPerfil()!.tipo + ' config-alert'" role="alert">
+              <span>{{ alertPerfil()!.mensaje }}</span>
+            </div>
+          </div>
+        }
+
+        @if (tabConfig() === 'seguridad' && alertPassword()) {
+          <div class="config-alert-wrap">
+            <div [class]="'alert alert-' + alertPassword()!.tipo + ' config-alert'" role="alert">
+              <span>{{ alertPassword()!.mensaje }}</span>
+            </div>
+          </div>
+        }
+
+        @if (tabConfig() === 'preferencias' && alertPreferencias()) {
+          <div class="config-alert-wrap">
+            <div [class]="'alert alert-' + alertPreferencias()!.tipo + ' config-alert'" role="alert">
+              <span>{{ alertPreferencias()!.mensaje }}</span>
+            </div>
+          </div>
+        }
+
+        @if (tabConfig() === 'datos' && alertDatos()) {
+          <div class="config-alert-wrap">
+            <div [class]="'alert alert-' + alertDatos()!.tipo + ' config-alert'" role="alert">
+              <span>{{ alertDatos()!.mensaje }}</span>
+            </div>
+          </div>
+        }
+
+        @if (tabConfig() === 'ayuda' && alertAyuda()) {
+          <div class="config-alert-wrap">
+            <div [class]="'alert alert-' + alertAyuda()!.tipo + ' config-alert'" role="alert">
+              <span>{{ alertAyuda()!.mensaje }}</span>
+            </div>
+          </div>
+        }
+
+        @if (tabConfig() === 'perfil' || tabConfig() === 'objetivo' || tabConfig() === 'seguridad') {
+          <footer class="config-footer">
+            @if (tabConfig() === 'perfil' || tabConfig() === 'objetivo') {
+              <button type="button" class="smb-btn smb-btn-secondary" (click)="cerrarModalConfig()">
+                Cancelar
+              </button>
+              <button type="submit" form="form-config-perfil" class="smb-btn smb-btn-primary"
+                [disabled]="isSavingPerfil() || !hasPerfilChanges()">
+                {{ isSavingPerfil() ? 'Guardando...' : 'Guardar cambios' }}
+              </button>
+            } @else {
+              <button type="button" class="smb-btn smb-btn-secondary" (click)="cerrarModalConfig()">
+                Cancelar
+              </button>
+              <button type="submit" form="form-config-seguridad" class="smb-btn smb-btn-primary"
+                [disabled]="isSavingPassword() || !isPasswordFormValid()">
+                {{ isSavingPassword() ? 'Guardando...' : 'Actualizar contraseña' }}
+              </button>
+            }
+          </footer>
+        }
       </section>
     </div>
   </div>
