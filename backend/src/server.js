@@ -77,8 +77,7 @@ const generalLimiter = rateLimit({
   }
 });
 
-// Conexión a MongoDB
-conectarDB();
+// La conexión a MongoDB se inicia en el arranque principal (ver require.main === module)
 
 // Configuración de CORS estricta y dinámica
 const origenesConfigurados = process.env.CLIENT_URL
@@ -200,11 +199,15 @@ app.use((err, req, res, next) => {
 });
 
 // Iniciar servidor
-const PORT = process.env.PORT || 3000;
-const server = app.listen(PORT, () => {
-  console.log(`[Servidor SMB] Corriendo en http://localhost:${PORT}`);
-  console.log(`[Servidor SMB] Modo: ${process.env.NODE_ENV || 'development'}`);
-});
+let server = null;
+const iniciarServidor = (port = process.env.PORT || 3000) => {
+  server = app.listen(port, () => {
+    const puertoReal = server.address()?.port ?? port;
+    console.log(`[Servidor SMB] Corriendo en http://localhost:${puertoReal}`);
+    console.log(`[Servidor SMB] Modo: ${process.env.NODE_ENV || 'development'}`);
+  });
+  return server;
+};
 
 let cerrandoServidor = false;
 const cerrarOrdenadamente = (codigoSalida, motivo) => {
@@ -218,11 +221,17 @@ const cerrarOrdenadamente = (codigoSalida, motivo) => {
   }, 10000);
   forceExitTimer.unref();
 
-  server.close(() => {
+  const cerrarMongoYSalir = () => {
     mongoose.connection.close(false)
       .then(() => process.exit(codigoSalida))
       .catch(() => process.exit(codigoSalida));
-  });
+  };
+
+  if (server) {
+    server.close(cerrarMongoYSalir);
+  } else {
+    cerrarMongoYSalir();
+  }
 };
 
 process.on('SIGTERM', () => cerrarOrdenadamente(0, 'SIGTERM'));
@@ -238,5 +247,10 @@ process.on('uncaughtException', (err) => {
   cerrarOrdenadamente(1, 'uncaughtException');
 });
 
-module.exports = { app, server };
+if (require.main === module) {
+  conectarDB();
+  iniciarServidor();
+}
+
+module.exports = { app, iniciarServidor, conectarDB };
 

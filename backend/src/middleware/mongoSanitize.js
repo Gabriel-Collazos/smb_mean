@@ -30,7 +30,13 @@ const mongoSanitize = (req, res, next) => {
     limpiarNoSql(req.body);
   }
   if (req.query) {
-    limpiarNoSql(req.query);
+    const queryLimpia = limpiarNoSql(structuredClone(req.query));
+    Object.defineProperty(req, 'query', {
+      value: queryLimpia,
+      writable: true,
+      configurable: true,
+      enumerable: true
+    });
   }
   if (req.params) {
     limpiarNoSql(req.params);
