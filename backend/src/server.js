@@ -15,7 +15,16 @@ if (variablesFaltantes.length > 0) {
   process.exit(1);
 }
 
+if (process.env.JWT_SECRET.trim().length < 32) {
+  console.warn('[Aviso de Configuración]: JWT_SECRET tiene menos de 32 caracteres. Se recomienda usar una clave más larga en producción.');
+}
+
+if (process.env.NODE_ENV === 'production' && (!process.env.CLIENT_URL || !process.env.CLIENT_URL.trim())) {
+  console.warn('[Aviso de Configuración]: NODE_ENV=production sin CLIENT_URL definido. El navegador bloqueará orígenes no configurados.');
+}
+
 const express = require('express');
+const mongoose = require('mongoose');
 const cors = require('cors');
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
@@ -37,14 +46,25 @@ app.set('trust proxy', 1);
 app.use(helmet({ crossOriginResourcePolicy: false }));
 
 // Rate Limiters para protección contra fuerza bruta y DoS
-const authLimiter = rateLimit({
+const authLimitMessage = {
+  mensaje: 'Demasiados intentos de acceso desde esta IP. Por favor intenta de nuevo en 15 minutos.'
+};
+
+const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutos
-  max: 30, // 30 intentos por IP cada 15 min
+  max: 15, // 15 intentos fallidos por IP cada 15 min
+  skipSuccessfulRequests: true,
   standardHeaders: true,
   legacyHeaders: false,
-  message: {
-    mensaje: 'Demasiados intentos de acceso desde esta IP. Por favor intenta de nuevo en 15 minutos.'
-  }
+  message: authLimitMessage
+});
+
+const registroLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutos
+  max: 15, // 15 intentos por IP cada 15 min
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: authLimitMessage
 });
 
 const generalLimiter = rateLimit({
@@ -66,8 +86,7 @@ const origenesConfigurados = process.env.CLIENT_URL
   : [];
 
 const origenesPermitidos = [
-  'http://localhost:4200', // Angular dev
-  'http://127.0.0.1:4200',
+  ...(process.env.NODE_ENV !== 'production' ? ['http://localhost:4200', 'http://127.0.0.1:4200'] : []),
   ...origenesConfigurados
 ];
 
@@ -105,6 +124,12 @@ app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 // Protección frente a inyecciones NoSQL ($gt, $ne, etc.)
 app.use(mongoSanitize);
 
+// Endpoint de salud (fuera de los limitadores)
+app.get('/health', (req, res) => {
+  const conectado = mongoose.connection.readyState === 1;
+  res.status(conectado ? 200 : 503).json({ status: conectado ? 'ok' : 'error' });
+});
+
 // Ruta de estado / bienvenida
 app.get('/', (req, res) => {
   res.json({
@@ -116,7 +141,9 @@ app.get('/', (req, res) => {
 
 // Montaje de rutas API con Rate Limiting
 app.use('/api', generalLimiter);
-app.use('/api/auth', authLimiter, authRoutes);
+app.post('/api/auth/login', loginLimiter);
+app.post('/api/auth/registro', registroLimiter);
+app.use('/api/auth', authRoutes);
 app.use('/api/rutinas', rutinasRoutes);
 app.use('/api/sesiones', sesionesRoutes);
 app.use('/api/libros', librosRoutes);
@@ -136,7 +163,18 @@ app.use((err, req, res, next) => {
     console.error(`[Error de Servidor ${statusCode}] [${req.method} ${req.originalUrl}]:`, err.message);
   }
 
-  // Manejo de errores específicos de Mongoose / CORS
+  // Manejo de errores específicos de JSON / Mongoose / CORS
+  if (err.type === 'entity.parse.failed') {
+    return res.status(400).json({ mensaje: 'Formato JSON inválido' });
+  }
+
+  if (err.code === 11000) {
+    const mensajeDuplicado = err.keyPattern && err.keyPattern.correo
+      ? 'Ya existe una cuenta con ese correo electrónico'
+      : 'Ya existe un registro con esos datos';
+    return res.status(400).json({ mensaje: mensajeDuplicado });
+  }
+
   if (err.name === 'CastError') {
     return res.status(400).json({ mensaje: 'Formato de identificador no válido' });
   }
@@ -150,8 +188,9 @@ app.use((err, req, res, next) => {
     return res.status(403).json({ mensaje: 'Acceso denegado por política CORS' });
   }
 
+  const esErrorControlado = Boolean(err.expose || err.isOperational);
   const mensajeRespuesta =
-    statusCode === 500 && process.env.NODE_ENV === 'production'
+    process.env.NODE_ENV === 'production' && !esErrorControlado
       ? 'Error interno del servidor'
       : err.message || 'Error interno del servidor';
 
@@ -167,4 +206,37 @@ const server = app.listen(PORT, () => {
   console.log(`[Servidor SMB] Modo: ${process.env.NODE_ENV || 'development'}`);
 });
 
+let cerrandoServidor = false;
+const cerrarOrdenadamente = (codigoSalida, motivo) => {
+  if (cerrandoServidor) return;
+  cerrandoServidor = true;
+  console.log(`[Servidor SMB] Cerrando proceso (${motivo})...`);
+
+  const forceExitTimer = setTimeout(() => {
+    console.error('[Servidor SMB] Tiempo límite de cierre alcanzado. Forzando salida.');
+    process.exit(codigoSalida);
+  }, 10000);
+  forceExitTimer.unref();
+
+  server.close(() => {
+    mongoose.connection.close(false)
+      .then(() => process.exit(codigoSalida))
+      .catch(() => process.exit(codigoSalida));
+  });
+};
+
+process.on('SIGTERM', () => cerrarOrdenadamente(0, 'SIGTERM'));
+
+process.on('unhandledRejection', (reason) => {
+  const detalle = reason instanceof Error ? reason.message : String(reason);
+  console.error('[Unhandled Rejection]:', detalle);
+  cerrarOrdenadamente(1, 'unhandledRejection');
+});
+
+process.on('uncaughtException', (err) => {
+  console.error('[Uncaught Exception]:', err?.message || String(err));
+  cerrarOrdenadamente(1, 'uncaughtException');
+});
+
 module.exports = { app, server };
+
