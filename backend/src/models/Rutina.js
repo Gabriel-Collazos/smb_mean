@@ -18,7 +18,7 @@ const ejercicioSchema = new mongoose.Schema(
       type: Number,
       required: [true, 'El número de repeticiones es obligatorio'],
       min: [1, 'Las repeticiones deben ser al menos 1'],
-      max: [500, 'Las repeticiones no pueden superar 500'],
+      max: [1000, 'Las repeticiones no pueden superar 1000'],
       default: 12
     },
     notas: {

@@ -19,8 +19,8 @@ const sesionSchema = new mongoose.Schema(
     },
     peso: {
       type: Number,
-      min: [20, 'El peso mínimo permitido es 20 kg'],
-      max: [400, 'El peso máximo permitido es 400 kg'],
+      min: [0, 'El peso mínimo permitido es 0 kg'],
+      max: [700, 'El peso máximo permitido es 700 kg'],
       default: null
     },
     notas: {

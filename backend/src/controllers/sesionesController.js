@@ -42,7 +42,7 @@ const createSesion = async (req, res, next) => {
     let pesoValido = null;
     if (peso !== undefined && peso !== '' && peso !== null) {
       const p = Number(peso);
-      if (!isNaN(p) && p >= 20 && p <= 400) {
+      if (!isNaN(p) && p >= 0 && p <= 700) {
         pesoValido = Math.round(p * 10) / 10;
       }
     }

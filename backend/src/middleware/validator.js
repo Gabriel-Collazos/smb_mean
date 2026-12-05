@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const FECHA_YYYY_MM_DD_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 
 const asegurarBodyObjeto = (req, res) => {
   if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) {
@@ -11,6 +12,36 @@ const asegurarBodyObjeto = (req, res) => {
 };
 
 const esTextoOpcionalValido = (valor) => valor === undefined || valor === null || typeof valor === 'string';
+
+const esNumeroFinitoEnRango = (valor, min, max) =>
+  typeof valor === 'number' && Number.isFinite(valor) && valor >= min && valor <= max;
+
+const validarFechaNacimientoStr = (valor) => {
+  if (typeof valor !== 'string') {
+    return 'La fecha de nacimiento no tiene un formato válido.';
+  }
+  const fechaStr = valor.trim().slice(0, 10);
+  if (!FECHA_YYYY_MM_DD_REGEX.test(fechaStr)) {
+    return 'La fecha de nacimiento no tiene un formato válido.';
+  }
+  const [anio, mes, dia] = fechaStr.split('-').map(Number);
+  if (anio < 1900 || mes < 1 || mes > 12 || dia < 1 || dia > 31) {
+    return 'La fecha de nacimiento no tiene un formato válido.';
+  }
+  const d = new Date(Date.UTC(anio, mes - 1, dia));
+  if (
+    d.getUTCFullYear() !== anio ||
+    d.getUTCMonth() !== mes - 1 ||
+    d.getUTCDate() !== dia
+  ) {
+    return 'La fecha de nacimiento no tiene un formato válido.';
+  }
+  const hoyUtcMas14 = new Date(Date.now() + 14 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  if (fechaStr > hoyUtcMas14) {
+    return 'La fecha de nacimiento no puede ser una fecha futura.';
+  }
+  return null;
+};
 
 /**
  * Validador de ID de MongoDB en parámetros
@@ -35,7 +66,7 @@ const validarRegistro = (req, res, next) => {
     errores.push('El nombre es requerido y debe tener entre 2 y 100 caracteres.');
   }
 
-  if (!correo || typeof correo !== 'string' || !EMAIL_REGEX.test(correo.trim())) {
+  if (!correo || typeof correo !== 'string' || correo.trim().length > 254 || !EMAIL_REGEX.test(correo.trim())) {
     errores.push('Por favor ingresa un correo electrónico válido.');
   }
 
@@ -46,15 +77,9 @@ const validarRegistro = (req, res, next) => {
   }
 
   if (fechaNacimiento !== undefined && fechaNacimiento !== null && fechaNacimiento !== '') {
-    if (typeof fechaNacimiento !== 'string') {
-      errores.push('La fecha de nacimiento no tiene un formato válido.');
-    } else {
-      const d = new Date(fechaNacimiento);
-      if (isNaN(d.getTime())) {
-        errores.push('La fecha de nacimiento no tiene un formato válido.');
-      } else if (d > new Date()) {
-        errores.push('La fecha de nacimiento no puede ser una fecha futura.');
-      }
+    const errorFecha = validarFechaNacimientoStr(fechaNacimiento);
+    if (errorFecha) {
+      errores.push(errorFecha);
     }
   }
 
@@ -83,7 +108,7 @@ const validarLogin = (req, res, next) => {
   const { correo, password } = req.body;
   const errores = [];
 
-  if (!correo || typeof correo !== 'string' || !EMAIL_REGEX.test(correo.trim())) {
+  if (!correo || typeof correo !== 'string' || correo.trim().length > 254 || !EMAIL_REGEX.test(correo.trim())) {
     errores.push('Ingresa un correo electrónico válido.');
   }
 
@@ -175,16 +200,14 @@ const validarRutina = (req, res, next) => {
           } else if (typeof ej.notas === 'string' && ej.notas.length > 500) {
             errores.push(`Las notas del ejercicio ${idx + 1} no pueden superar los 500 caracteres.`);
           }
-          if (ej.series !== undefined && ej.series !== null && ej.series !== '') {
-            const s = Number(ej.series);
-            if (isNaN(s) || s < 1 || s > 100) {
+          if (ej.series !== undefined && ej.series !== null) {
+            if (!esNumeroFinitoEnRango(ej.series, 1, 100)) {
               errores.push(`Las series del ejercicio ${idx + 1} deben ser un número válido entre 1 y 100.`);
             }
           }
-          if (ej.repeticiones !== undefined && ej.repeticiones !== null && ej.repeticiones !== '') {
-            const r = Number(ej.repeticiones);
-            if (isNaN(r) || r < 1 || r > 500) {
-              errores.push(`Las repeticiones del ejercicio ${idx + 1} deben ser un número válido entre 1 y 500.`);
+          if (ej.repeticiones !== undefined && ej.repeticiones !== null) {
+            if (!esNumeroFinitoEnRango(ej.repeticiones, 1, 1000)) {
+              errores.push(`Las repeticiones del ejercicio ${idx + 1} deben ser un número válido entre 1 y 1000.`);
             }
           }
         }
@@ -221,10 +244,9 @@ const validarSesion = (req, res, next) => {
     }
   }
 
-  if (peso !== undefined && peso !== null && peso !== '') {
-    const pesoNum = Number(peso);
-    if (typeof peso === 'boolean' || isNaN(pesoNum) || pesoNum < 20 || pesoNum > 400) {
-      errores.push('El peso debe ser un número válido entre 20 y 400 kg.');
+  if (peso !== undefined && peso !== null) {
+    if (!esNumeroFinitoEnRango(peso, 0, 700)) {
+      errores.push('El peso debe ser un número válido entre 0 y 700 kg.');
     }
   }
 
@@ -321,28 +343,21 @@ const validarPerfil = (req, res, next) => {
 
   const nuevoCorreo = correo !== undefined ? correo : email;
   if (nuevoCorreo !== undefined) {
-    if (typeof nuevoCorreo !== 'string' || !EMAIL_REGEX.test(nuevoCorreo.trim())) {
+    if (typeof nuevoCorreo !== 'string' || nuevoCorreo.trim().length > 254 || !EMAIL_REGEX.test(nuevoCorreo.trim())) {
       errores.push('Por favor ingresa un correo electrónico válido.');
     }
   }
 
   if (fechaNacimiento !== undefined && fechaNacimiento !== null && fechaNacimiento !== '') {
-    if (typeof fechaNacimiento !== 'string') {
-      errores.push('La fecha de nacimiento no tiene un formato válido.');
-    } else {
-      const d = new Date(fechaNacimiento);
-      if (isNaN(d.getTime())) {
-        errores.push('La fecha de nacimiento no tiene un formato válido.');
-      } else if (d > new Date()) {
-        errores.push('La fecha de nacimiento no puede ser una fecha futura.');
-      }
+    const errorFecha = validarFechaNacimientoStr(fechaNacimiento);
+    if (errorFecha) {
+      errores.push(errorFecha);
     }
   }
 
-  if (peso !== undefined && peso !== null && peso !== '') {
-    const pesoNum = Number(peso);
-    if (typeof peso === 'boolean' || isNaN(pesoNum) || pesoNum < 20 || pesoNum > 400) {
-      errores.push('El peso corporal debe ser un número válido entre 20 y 400 kg.');
+  if (peso !== undefined && peso !== null) {
+    if (!esNumeroFinitoEnRango(peso, 0, 700)) {
+      errores.push('El peso corporal debe ser un número válido entre 0 y 700 kg.');
     }
   }
 

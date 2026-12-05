@@ -263,11 +263,48 @@ describe('Backend SMB — Pruebas de integración', () => {
     assert.equal(rJsonMalo.json?.mensaje, 'Formato JSON inválido');
   });
 
-  it('Peso fuera de rango (< 20 o > 400) devuelve 400 en perfil y en sesión', async () => {
-    assert.equal((await api('/api/auth/perfil', { method: 'PUT', token: tokenA, body: { peso: 10 } })).status, 400);
-    assert.equal((await api('/api/auth/perfil', { method: 'PUT', token: tokenA, body: { peso: 450 } })).status, 400);
-    assert.equal((await api('/api/sesiones', { method: 'POST', token: tokenA, body: { fecha: '2026-12-03', peso: 15 } })).status, 400);
-    assert.equal((await api('/api/sesiones', { method: 'POST', token: tokenA, body: { fecha: '2026-12-03', peso: 500 } })).status, 400);
+  it('Peso fuera de rango (< 0 o > 700) y tipos no numéricos devuelven 400; peso 0 y 700 son válidos', async () => {
+    // Inválidos: fuera de rango y tipos no numéricos (string, array, boolean)
+    assert.equal((await api('/api/auth/perfil', { method: 'PUT', token: tokenA, body: { peso: -1 } })).status, 400);
+    assert.equal((await api('/api/auth/perfil', { method: 'PUT', token: tokenA, body: { peso: 701 } })).status, 400);
+    assert.equal((await api('/api/auth/perfil', { method: 'PUT', token: tokenA, body: { peso: '70' } })).status, 400);
+    assert.equal((await api('/api/auth/perfil', { method: 'PUT', token: tokenA, body: { peso: [70] } })).status, 400);
+    assert.equal((await api('/api/auth/perfil', { method: 'PUT', token: tokenA, body: { peso: true } })).status, 400);
+
+    assert.equal((await api('/api/sesiones', { method: 'POST', token: tokenA, body: { fecha: '2026-12-03', peso: -1 } })).status, 400);
+    assert.equal((await api('/api/sesiones', { method: 'POST', token: tokenA, body: { fecha: '2026-12-03', peso: 701 } })).status, 400);
+    assert.equal((await api('/api/sesiones', { method: 'POST', token: tokenA, body: { fecha: '2026-12-03', peso: '70' } })).status, 400);
+
+    // Válidos: peso 0 y peso 700, fechaNacimiento ISO completa, y fechaNacimiento inválida (2026-02-30 / 1899-12-31)
+    assert.equal((await api('/api/auth/perfil', { method: 'PUT', token: tokenA, body: { peso: 0, fechaNacimiento: '1995-06-15T00:00:00.000Z' } })).status, 200);
+    assert.equal((await api('/api/auth/perfil', { method: 'PUT', token: tokenA, body: { fechaNacimiento: '2026-02-30' } })).status, 400);
+    assert.equal((await api('/api/auth/perfil', { method: 'PUT', token: tokenA, body: { fechaNacimiento: '1899-12-31' } })).status, 400);
+    assert.equal((await api('/api/auth/perfil', { method: 'PUT', token: tokenA, body: { correo: 'a'.repeat(246) + '@test.com' } })).status, 400);
+
+    const rSes0 = await api('/api/sesiones', { method: 'POST', token: tokenA, body: { fecha: '2026-12-03', peso: 0, notas: '' } });
+    assert.equal(rSes0.status, 201);
+    assert.equal(rSes0.json?.peso, 0);
+    creados.sesionIds.push(rSes0.json._id);
+
+    // Rutina con repeticiones 1000 válida y 1001 o string rechazadas
+    const rRutVal = await api('/api/rutinas', {
+      method: 'POST',
+      token: tokenA,
+      body: { nombre: 'Resistencia', descripcion: '', ejercicios: [{ nombre: 'Saltos', series: 2, repeticiones: 1000, notas: '' }] }
+    });
+    assert.equal(rRutVal.status, 201);
+    creados.rutinaIds.push(rRutVal.json._id);
+
+    assert.equal((await api('/api/rutinas', {
+      method: 'POST',
+      token: tokenA,
+      body: { nombre: 'BadReps', ejercicios: [{ nombre: 'Saltos', series: 2, repeticiones: 1001 }] }
+    })).status, 400);
+    assert.equal((await api('/api/rutinas', {
+      method: 'POST',
+      token: tokenA,
+      body: { nombre: 'BadType', ejercicios: [{ nombre: 'Saltos', series: '2', repeticiones: 10 }] }
+    })).status, 400);
   });
 
   it('Inyección { "$gt": "" } en login y en req.query (Express 5) queda sanitizada', async () => {

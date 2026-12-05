@@ -43,7 +43,7 @@ const createRutina = async (req, res, next) => {
       ? ejercicios.map((ej) => ({
           nombre: String(ej.nombre || '').trim(),
           series: Math.max(1, Math.min(100, Math.floor(Number(ej.series) || 4))),
-          repeticiones: Math.max(1, Math.min(500, Math.floor(Number(ej.repeticiones) || 12))),
+          repeticiones: Math.max(1, Math.min(1000, Math.floor(Number(ej.repeticiones) || 12))),
           notas: ej.notas ? String(ej.notas).trim().substring(0, 500) : ''
         }))
       : [];
@@ -83,7 +83,7 @@ const updateRutina = async (req, res, next) => {
       rutina.ejercicios = ejercicios.map((ej) => ({
         nombre: String(ej.nombre || '').trim(),
         series: Math.max(1, Math.min(100, Math.floor(Number(ej.series) || 4))),
-        repeticiones: Math.max(1, Math.min(500, Math.floor(Number(ej.repeticiones) || 12))),
+        repeticiones: Math.max(1, Math.min(1000, Math.floor(Number(ej.repeticiones) || 12))),
         notas: ej.notas ? String(ej.notas).trim().substring(0, 500) : ''
       }));
     }
