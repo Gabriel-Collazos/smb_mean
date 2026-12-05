@@ -368,3 +368,44 @@
   color: var(--color-primario);
   letter-spacing: 0.5px;
 }
+
+.auth-icon-host {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.auth-icon-host[hidden] {
+  display: none;
+}
+
+.auth-card .form-control.is-invalid {
+  border-color: var(--color-primario);
+}
+
+.auth-field-error {
+  margin-top: 0.4rem;
+  font-size: 0.85rem;
+  color: var(--color-primario);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.auth-inline-link {
+  background: transparent;
+  border: none;
+  padding: 0;
+  color: var(--color-texto);
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+  font-size: inherit;
+  font-family: inherit;
+}
+
+.auth-inline-link:hover {
+  color: var(--color-primario);
+}

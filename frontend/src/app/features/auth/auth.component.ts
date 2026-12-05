@@ -1,4 +1,4 @@
-import { Component, AfterViewInit, OnInit, inject, signal, computed, DestroyRef } from '@angular/core';
+import { Component, AfterViewInit, OnInit, inject, signal, computed, DestroyRef, ElementRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink, ActivatedRoute } from '@angular/router';
@@ -19,6 +19,7 @@ export class AuthComponent implements OnInit, AfterViewInit {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly elementRef = inject(ElementRef<HTMLElement>);
 
   readonly activeTab = signal<'login' | 'registro'>('login');
   readonly pasoRegistro = signal<1 | 2>(1);
@@ -57,6 +58,7 @@ export class AuthComponent implements OnInit, AfterViewInit {
   });
 
   readonly alert = signal<{ mensaje: string; tipo: 'success' | 'danger' | 'warning' } | null>(null);
+  readonly correoDuplicadoError = signal<boolean>(false);
 
   loginData = {
     correo: '',
@@ -114,12 +116,32 @@ export class AuthComponent implements OnInit, AfterViewInit {
     this.objetivoSeleccionado.set('Crear hábitos saludables');
     this.esObjetivoPersonalizado.set(false);
     this.objetivoCustomTexto.set('');
+    this.correoDuplicadoError.set(false);
     this.alert.set(null);
     setTimeout(() => this.refreshIcons(), 50);
   }
 
+  onRegCorreoChange(): void {
+    if (this.correoDuplicadoError()) {
+      this.correoDuplicadoError.set(false);
+    }
+  }
+
+  irALoginConCorreo(): void {
+    const correo = this.regData.correo.trim();
+    this.loginData.correo = correo;
+    this.correoDuplicadoError.set(false);
+    this.alert.set(null);
+    this.activeTab.set('login');
+    setTimeout(() => {
+      this.refreshIcons();
+      document.getElementById('login-password')?.focus();
+    }, 50);
+  }
+
   avanzarPaso2(): void {
     this.alert.set(null);
+    this.correoDuplicadoError.set(false);
     const nombre = this.regData.nombre.trim();
     const correo = this.regData.correo.trim();
     const password = this.regData.password;
@@ -167,6 +189,7 @@ export class AuthComponent implements OnInit, AfterViewInit {
   }
 
   onLogin(): void {
+    if (this.isLoading()) return;
     this.alert.set(null);
     const correo = this.loginData.correo.trim();
     const password = this.loginData.password;
@@ -203,7 +226,9 @@ export class AuthComponent implements OnInit, AfterViewInit {
   }
 
   onRegistro(): void {
+    if (this.isLoading()) return;
     this.alert.set(null);
+    this.correoDuplicadoError.set(false);
     const nombre = this.regData.nombre.trim();
     const correo = this.regData.correo.trim();
     const password = this.regData.password;
@@ -269,7 +294,23 @@ export class AuthComponent implements OnInit, AfterViewInit {
       },
       error: (err) => {
         this.isLoading.set(false);
-        const errorMsg = err.error?.mensaje || 'Error al registrar la cuenta.';
+        const rawMsg = err.error?.mensaje || '';
+        const esCorreoDuplicado =
+          err.status === 400 && rawMsg.toLowerCase().includes('ya existe una cuenta con ese correo');
+
+        if (esCorreoDuplicado) {
+          this.alert.set(null);
+          this.correoDuplicadoError.set(true);
+          this.pasoRegistro.set(1);
+          this.triggerShake();
+          setTimeout(() => {
+            this.refreshIcons();
+            document.getElementById('reg-correo')?.focus();
+          }, 50);
+          return;
+        }
+
+        const errorMsg = rawMsg || 'Error al registrar la cuenta.';
         this.alert.set({ mensaje: errorMsg, tipo: 'danger' });
         this.triggerShake();
         setTimeout(() => this.refreshIcons(), 50);
@@ -278,8 +319,8 @@ export class AuthComponent implements OnInit, AfterViewInit {
   }
 
   private refreshIcons(): void {
-    if (typeof lucide !== 'undefined' && lucide.createIcons) {
-      lucide.createIcons();
-    }
+    if (typeof lucide === 'undefined' || !lucide.createIcons) return;
+    if (!this.elementRef.nativeElement.querySelector('i[data-lucide]')) return;
+    lucide.createIcons();
   }
 }

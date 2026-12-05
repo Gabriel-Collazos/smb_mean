@@ -29,7 +29,9 @@
     <!-- Contenedor de Alertas con animación -->
     @if (alert()) {
       <div [class]="'alert alert-' + alert()!.tipo + ' alert-anim'" role="alert" aria-live="polite">
-        <i [attr.data-lucide]="alert()!.tipo === 'success' ? 'check-circle' : alert()!.tipo === 'warning' ? 'alert-triangle' : 'alert-circle'" class="icon-sm"></i>
+        <span class="auth-icon-host" aria-hidden="true">
+          <i [attr.data-lucide]="alert()!.tipo === 'success' ? 'check-circle' : alert()!.tipo === 'warning' ? 'alert-triangle' : 'alert-circle'" class="icon-sm"></i>
+        </span>
         <span>{{ alert()!.mensaje }}</span>
       </div>
     }
@@ -58,7 +60,12 @@
                   name="password" [(ngModel)]="loginData.password" placeholder="Ingresa tu contraseña" required [disabled]="isLoading()">
                 <button class="btn btn-toggle-password" type="button" (click)="toggleLoginPassword()"
                   title="Mostrar u ocultar contraseña" [disabled]="isLoading()">
-                  <i [attr.data-lucide]="showLoginPassword() ? 'eye-off' : 'eye'" class="icon-sm"></i>
+                  <span class="auth-icon-host" [hidden]="showLoginPassword()" aria-hidden="true">
+                    <i data-lucide="eye" class="icon-sm"></i>
+                  </span>
+                  <span class="auth-icon-host" [hidden]="!showLoginPassword()" aria-hidden="true">
+                    <i data-lucide="eye-off" class="icon-sm"></i>
+                  </span>
                 </button>
               </div>
             </div>
@@ -70,7 +77,9 @@
                   <span>Accediendo...</span>
                 } @else {
                   <span>Acceder</span>
-                  <i data-lucide="arrow-right" class="icon-sm"></i>
+                  <span class="auth-icon-host" aria-hidden="true">
+                    <i data-lucide="arrow-right" class="icon-sm"></i>
+                  </span>
                 }
               </button>
             </div>
@@ -113,7 +122,19 @@
                     <span>Correo electrónico *</span>
                   </label>
                   <input type="email" class="form-control" id="reg-correo" name="correo"
-                    [(ngModel)]="regData.correo" placeholder="ejemplo@correo.com" required [disabled]="isLoading()">
+                    [class.is-invalid]="correoDuplicadoError()"
+                    [attr.aria-invalid]="correoDuplicadoError() ? 'true' : null"
+                    [attr.aria-describedby]="correoDuplicadoError() ? 'reg-correo-error' : null"
+                    [(ngModel)]="regData.correo" (ngModelChange)="onRegCorreoChange()"
+                    placeholder="ejemplo@correo.com" required [disabled]="isLoading()">
+                  @if (correoDuplicadoError()) {
+                    <div id="reg-correo-error" class="auth-field-error" role="alert">
+                      <span>Ya existe una cuenta con ese correo electrónico.</span>
+                      <button type="button" class="auth-inline-link" (click)="irALoginConCorreo()">
+                        Inicia sesión
+                      </button>
+                    </div>
+                  }
                 </div>
 
                 <div class="form-group mb-4">
@@ -126,7 +147,12 @@
                       name="password" [(ngModel)]="regData.password" placeholder="Mínimo 6 caracteres" required minlength="6" [disabled]="isLoading()">
                     <button class="btn btn-toggle-password" type="button" (click)="toggleRegPassword()"
                       title="Mostrar u ocultar contraseña" [disabled]="isLoading()">
-                      <i [attr.data-lucide]="showRegPassword() ? 'eye-off' : 'eye'" class="icon-sm"></i>
+                      <span class="auth-icon-host" [hidden]="showRegPassword()" aria-hidden="true">
+                        <i data-lucide="eye" class="icon-sm"></i>
+                      </span>
+                      <span class="auth-icon-host" [hidden]="!showRegPassword()" aria-hidden="true">
+                        <i data-lucide="eye-off" class="icon-sm"></i>
+                      </span>
                     </button>
                   </div>
 
@@ -207,7 +233,6 @@
                       <span class="auth-spinner"></span>
                       <span>Creando cuenta...</span>
                     } @else {
-                      <i data-lucide="user-check" class="icon-sm"></i>
                       <span>Finalizar registro</span>
                     }
                   </button>
