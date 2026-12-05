@@ -275,25 +275,14 @@
         </div>
 
         @if (rutinaSugerida()) {
-          <div class="inicio-bottom-content inicio-bottom-content--scroll">
+          <div class="inicio-bottom-content">
             @if (rutinaSugerida()!.descripcion) {
               <p class="inicio-routine-desc">{{ rutinaSugerida()!.descripcion }}</p>
             }
-            @if (rutinaSugerida()!.ejercicios && rutinaSugerida()!.ejercicios!.length > 0) {
-              <ul class="inicio-ej-list">
-                @for (ej of rutinaSugerida()!.ejercicios; track $index) {
-                  <li class="inicio-ej-item">
-                    <span class="inline-flex items-center gap-2">
-                      <i data-lucide="check" class="icon-exito icon-xs"></i>
-                      <span class="fw-semibold">{{ ej.nombre }}</span>
-                    </span>
-                    <span class="smb-badge">{{ ej.series }} × {{ ej.repeticiones }}</span>
-                  </li>
-                }
-              </ul>
-            } @else {
-              <p class="inicio-kpi-meta mb-0">Esta rutina aún no tiene ejercicios registrados.</p>
-            }
+            <p class="inicio-routine-count mb-0">
+              {{ rutinaSugerida()!.ejercicios?.length || 0 }}
+              {{ (rutinaSugerida()!.ejercicios?.length || 0) === 1 ? 'ejercicio' : 'ejercicios' }}
+            </p>
           </div>
           <div class="inicio-bottom-footer">
             <button type="button" class="smb-btn smb-btn-primary inicio-btn-action" (click)="irACrearRutina()">
