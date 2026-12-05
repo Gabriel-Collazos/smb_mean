@@ -414,6 +414,10 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly alertRutinas = signal<{ mensaje: string; tipo: string } | null>(null);
   readonly alertProgreso = signal<{ mensaje: string; tipo: string } | null>(null);
   readonly alertLecturas = signal<{ mensaje: string; tipo: string } | null>(null);
+  readonly alertToastClosing = signal<boolean>(false);
+
+  private alertAutoHideTimer: ReturnType<typeof setTimeout> | null = null;
+  private alertExitAnimTimer: ReturnType<typeof setTimeout> | null = null;
 
   readonly confirmandoCompletarId = signal<string | null>(null);
   readonly completandoRutinaId = signal<string | null>(null);
@@ -563,13 +567,67 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.detenerMonitorInactividad();
+    this.limpiarTimersAlertaSeccion();
     if (this.restablecerPrefsTimer) {
       clearTimeout(this.restablecerPrefsTimer);
       this.restablecerPrefsTimer = null;
     }
   }
 
+  private limpiarTimersAlertaSeccion(): void {
+    if (this.alertAutoHideTimer) {
+      clearTimeout(this.alertAutoHideTimer);
+      this.alertAutoHideTimer = null;
+    }
+    if (this.alertExitAnimTimer) {
+      clearTimeout(this.alertExitAnimTimer);
+      this.alertExitAnimTimer = null;
+    }
+    this.alertToastClosing.set(false);
+  }
+
+  private limpiarAlertasSeccion(): void {
+    this.limpiarTimersAlertaSeccion();
+    this.alertRutinas.set(null);
+    this.alertProgreso.set(null);
+    this.alertLecturas.set(null);
+  }
+
+  private mostrarAlertaSeccion(
+    seccion: 'rutinas' | 'progreso' | 'lecturas',
+    alerta: { mensaje: string; tipo: string } | null
+  ): void {
+    this.limpiarTimersAlertaSeccion();
+    const target =
+      seccion === 'rutinas'
+        ? this.alertRutinas
+        : seccion === 'progreso'
+          ? this.alertProgreso
+          : this.alertLecturas;
+
+    target.set(alerta);
+    if (!alerta) return;
+
+    if (alerta.tipo === 'success' || alerta.tipo === 'info') {
+      const duracionSalida = this.prefReducirAnimaciones() ? 0 : 180;
+      this.alertAutoHideTimer = setTimeout(() => {
+        this.alertAutoHideTimer = null;
+        if (duracionSalida === 0) {
+          target.set(null);
+          return;
+        }
+        this.alertToastClosing.set(true);
+        this.alertExitAnimTimer = setTimeout(() => {
+          this.alertExitAnimTimer = null;
+          this.alertToastClosing.set(false);
+          target.set(null);
+        }, duracionSalida);
+      }, 4000);
+    }
+  }
+
   setSection(section: 'inicio' | 'rutinas' | 'progreso' | 'lecturas'): void {
+    this.limpiarAlertasSeccion();
     this.activeSection.set(section);
     this.mobileNavOpen.set(false);
     if (section === 'progreso') {
@@ -1490,7 +1548,7 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
             pendientes--;
             if (pendientes === 0) {
               this.libros.set(creados);
-              this.alertLecturas.set({
+              this.mostrarAlertaSeccion('lecturas', {
                 mensaje: 'Colección de lecturas recomendadas cargada correctamente.',
                 tipo: 'success'
               });
@@ -1507,7 +1565,7 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
   // --- CRUD RUTINAS ---
   toggleFormRutina(): void {
     this.formRutinaOpen.update((v) => !v);
-    this.alertRutinas.set(null);
+    this.mostrarAlertaSeccion('rutinas', null);
     setTimeout(() => this.refreshIcons(), 50);
   }
 
@@ -1522,11 +1580,11 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
         this.rutinas.update((list) => [rutinaCreada, ...list]);
         this.nuevaRutina = { nombre: '', descripcion: '' };
         this.formRutinaOpen.set(false);
-        this.alertRutinas.set({ mensaje: `Rutina "${rutinaCreada.nombre}" creada con éxito.`, tipo: 'success' });
+        this.mostrarAlertaSeccion('rutinas', { mensaje: `Rutina "${rutinaCreada.nombre}" creada con éxito.`, tipo: 'success' });
         setTimeout(() => this.refreshIcons(), 50);
       },
       error: (err) => {
-        this.alertRutinas.set({ mensaje: `Error al crear rutina: ${err.message}`, tipo: 'danger' });
+        this.mostrarAlertaSeccion('rutinas', { mensaje: `Error al crear rutina: ${err.message}`, tipo: 'danger' });
         setTimeout(() => this.refreshIcons(), 50);
       }
     });
@@ -1558,11 +1616,11 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
     this.rutinaService.eliminarRutina(rutina._id).subscribe({
       next: () => {
         this.rutinas.update((list) => list.filter((r) => r._id !== rutina._id));
-        this.alertRutinas.set({ mensaje: `Rutina "${rutina.nombre}" eliminada correctamente.`, tipo: 'info' });
+        this.mostrarAlertaSeccion('rutinas', { mensaje: `Rutina "${rutina.nombre}" eliminada correctamente.`, tipo: 'info' });
         setTimeout(() => this.refreshIcons(), 50);
       },
       error: (err) => {
-        this.alertRutinas.set({ mensaje: `Error al eliminar rutina: ${err.message}`, tipo: 'danger' });
+        this.mostrarAlertaSeccion('rutinas', { mensaje: `Error al eliminar rutina: ${err.message}`, tipo: 'danger' });
         setTimeout(() => this.refreshIcons(), 50);
       }
     });
@@ -1622,7 +1680,7 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
       next: (sesionCreada) => {
         this.sesiones.update((list) => [sesionCreada, ...list]);
         this.completandoRutinaId.set(null);
-        this.alertRutinas.set({
+        this.mostrarAlertaSeccion('rutinas', {
           mensaje: `Sesión "${rutina.nombre}" registrada para hoy.`,
           tipo: 'success'
         });
@@ -1631,7 +1689,7 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
       error: (err) => {
         this.completandoRutinaId.set(null);
         this.errorCompletarRutinaId.set(rutina._id!);
-        this.alertRutinas.set({
+        this.mostrarAlertaSeccion('rutinas', {
           mensaje: `Error al registrar sesión de "${rutina.nombre}": ${err.message}`,
           tipo: 'danger'
         });
@@ -1680,12 +1738,12 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
     const repeticiones = Number(this.nuevoEjercicio.repeticiones);
 
     if (!Number.isInteger(series) || series < 1 || series > 100) {
-      this.alertRutinas.set({ mensaje: 'Las series deben ser un número entero entre 1 y 100.', tipo: 'warning' });
+      this.mostrarAlertaSeccion('rutinas', { mensaje: 'Las series deben ser un número entero entre 1 y 100.', tipo: 'warning' });
       return;
     }
 
     if (!Number.isInteger(repeticiones) || repeticiones < 1 || repeticiones > 500) {
-      this.alertRutinas.set({ mensaje: 'Las repeticiones deben ser un número entero entre 1 y 500.', tipo: 'warning' });
+      this.mostrarAlertaSeccion('rutinas', { mensaje: 'Las repeticiones deben ser un número entero entre 1 y 500.', tipo: 'warning' });
       return;
     }
 
@@ -1706,11 +1764,11 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
           list.map((r) => (r._id === rutina._id ? rutinaActualizada : r))
         );
         this.cerrarModalEjercicio();
-        this.alertRutinas.set({ mensaje: `Ejercicio agregado a "${rutina.nombre}".`, tipo: 'success' });
+        this.mostrarAlertaSeccion('rutinas', { mensaje: `Ejercicio agregado a "${rutina.nombre}".`, tipo: 'success' });
         setTimeout(() => this.refreshIcons(), 50);
       },
       error: (err) => {
-        this.alertRutinas.set({ mensaje: `Error al agregar ejercicio: ${err.message}`, tipo: 'danger' });
+        this.mostrarAlertaSeccion('rutinas', { mensaje: `Error al agregar ejercicio: ${err.message}`, tipo: 'danger' });
         setTimeout(() => this.refreshIcons(), 50);
       }
     });
@@ -1719,7 +1777,7 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
   // --- CRUD PROGRESO / SESIONES ---
   toggleFormProgreso(): void {
     this.formProgresoOpen.update((v) => !v);
-    this.alertProgreso.set(null);
+    this.mostrarAlertaSeccion('progreso', null);
     setTimeout(() => this.refreshIcons(), 50);
   }
 
@@ -1743,11 +1801,11 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
           notas: ''
         };
         this.formProgresoOpen.set(false);
-        this.alertProgreso.set({ mensaje: 'Entrenamiento registrado con éxito.', tipo: 'success' });
+        this.mostrarAlertaSeccion('progreso', { mensaje: 'Entrenamiento registrado con éxito.', tipo: 'success' });
         setTimeout(() => this.refreshIcons(), 50);
       },
       error: (err) => {
-        this.alertProgreso.set({ mensaje: `Error al registrar sesión: ${err.message}`, tipo: 'danger' });
+        this.mostrarAlertaSeccion('progreso', { mensaje: `Error al registrar sesión: ${err.message}`, tipo: 'danger' });
         setTimeout(() => this.refreshIcons(), 50);
       }
     });
@@ -1760,11 +1818,11 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
     this.sesionService.eliminarSesion(sesion._id).subscribe({
       next: () => {
         this.sesiones.update((list) => list.filter((s) => s._id !== sesion._id));
-        this.alertProgreso.set({ mensaje: 'Registro de entrenamiento eliminado.', tipo: 'info' });
+        this.mostrarAlertaSeccion('progreso', { mensaje: 'Registro de entrenamiento eliminado.', tipo: 'info' });
         setTimeout(() => this.refreshIcons(), 50);
       },
       error: (err) => {
-        this.alertProgreso.set({ mensaje: `Error al eliminar registro: ${err.message}`, tipo: 'danger' });
+        this.mostrarAlertaSeccion('progreso', { mensaje: `Error al eliminar registro: ${err.message}`, tipo: 'danger' });
         setTimeout(() => this.refreshIcons(), 50);
       }
     });
@@ -1773,7 +1831,7 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
   // --- MÓDULO MENTAL (LECTURAS) ---
   toggleFormLibro(): void {
     this.formLibroOpen.update((v) => !v);
-    this.alertLecturas.set(null);
+    this.mostrarAlertaSeccion('lecturas', null);
     setTimeout(() => this.refreshIcons(), 50);
   }
 
@@ -1805,14 +1863,14 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
             estado: 'pendiente'
           };
           this.formLibroOpen.set(false);
-          this.alertLecturas.set({
+          this.mostrarAlertaSeccion('lecturas', {
             mensaje: `Lectura "${libroCreado.titulo}" registrada con éxito.`,
             tipo: 'success'
           });
           setTimeout(() => this.refreshIcons(), 50);
         },
         error: (err) => {
-          this.alertLecturas.set({
+          this.mostrarAlertaSeccion('lecturas', {
             mensaje: `Error al registrar lectura: ${err.error?.mensaje || err.message}`,
             tipo: 'danger'
           });
@@ -1867,7 +1925,7 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
           list.map((l) => (l._id === libro._id ? { ...l, estado: actualizado.estado } : l))
         );
         this.actualizandoLibroId.set(null);
-        this.alertLecturas.set({
+        this.mostrarAlertaSeccion('lecturas', {
           mensaje: `Estado de "${libro.titulo}" actualizado a ${this.estadoLecturaLabel(estado)}.`,
           tipo: 'success'
         });
@@ -1876,7 +1934,7 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
       error: (err) => {
         this.actualizandoLibroId.set(null);
         this.errorActualizarLibro.set({ id: libro._id!, estado });
-        this.alertLecturas.set({ mensaje: `Error al actualizar "${libro.titulo}": ${err.message}`, tipo: 'danger' });
+        this.mostrarAlertaSeccion('lecturas', { mensaje: `Error al actualizar "${libro.titulo}": ${err.message}`, tipo: 'danger' });
         setTimeout(() => this.refreshIcons(), 50);
       }
     });
@@ -1910,14 +1968,14 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
       .subscribe({
         next: () => {
           this.libros.update((list) => list.filter((l) => l._id !== libro._id));
-          this.alertLecturas.set({
+          this.mostrarAlertaSeccion('lecturas', {
             mensaje: `"${libro.titulo}" eliminado de tus lecturas.`,
             tipo: 'info'
           });
           setTimeout(() => this.refreshIcons(), 50);
         },
         error: (err) => {
-          this.alertLecturas.set({
+          this.mostrarAlertaSeccion('lecturas', {
             mensaje: `Error al eliminar lectura: ${err.message}`,
             tipo: 'danger'
           });

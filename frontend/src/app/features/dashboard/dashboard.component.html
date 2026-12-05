@@ -60,6 +60,16 @@
     </div>
   }
 
+  @let activeToast = activeSection() === 'rutinas' ? alertRutinas() : activeSection() === 'progreso' ? alertProgreso() : activeSection() === 'lecturas' ? alertLecturas() : null;
+  @if (activeToast) {
+    <div [class]="'alert alert-' + activeToast.tipo + ' smb-floating-alert'"
+      [class.is-closing]="alertToastClosing()"
+      [attr.role]="(activeToast.tipo === 'danger' || activeToast.tipo === 'warning') ? 'alert' : 'status'"
+      [attr.aria-live]="(activeToast.tipo === 'danger' || activeToast.tipo === 'warning') ? 'assertive' : 'polite'">
+      <span>{{ activeToast.mensaje }}</span>
+    </div>
+  }
+
   <!-- Estado de carga inicial -->
   @if (isInitialLoading()) {
     <div class="smb-loading-state" aria-busy="true" aria-label="Cargando panel general">
@@ -359,12 +369,6 @@
       </button>
     </div>
 
-    @if (alertRutinas()) {
-      <div [class]="'alert alert-' + alertRutinas()!.tipo" role="alert">
-        <span>{{ alertRutinas()!.mensaje }}</span>
-      </div>
-    }
-
     <!-- Formulario para agregar rutina (colapsado por defecto) -->
     @if (formRutinaOpen()) {
       <div class="smb-card mb-4">
@@ -518,13 +522,6 @@
         <span>Registrar sesión</span>
       </button>
     </div>
-
-    @if (alertProgreso()) {
-      <div [class]="'alert alert-' + alertProgreso()!.tipo" role="alert">
-        <i data-lucide="check-circle" class="icon-sm"></i>
-        <span>{{ alertProgreso()!.mensaje }}</span>
-      </div>
-    }
 
     <!-- Formulario de nuevo registro (colapsado por defecto) -->
     @if (formProgresoOpen()) {
@@ -716,12 +713,6 @@
         <span>Nuevo libro</span>
       </button>
     </div>
-
-    @if (alertLecturas()) {
-      <div [class]="'alert alert-' + alertLecturas()!.tipo" role="alert">
-        <span>{{ alertLecturas()!.mensaje }}</span>
-      </div>
-    }
 
     <!-- Formulario para agregar nuevo libro (colapsado por defecto) -->
     @if (formLibroOpen()) {

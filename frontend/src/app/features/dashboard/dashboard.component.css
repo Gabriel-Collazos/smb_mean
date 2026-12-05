@@ -452,26 +452,15 @@
   min-height: 0;
 }
 
-.config-modal-box .smb-input,
-.config-modal-box .smb-select,
-.config-modal-box .smb-textarea,
-.smb-modal-box .smb-input,
-.smb-modal-box .smb-select,
-.smb-modal-box .smb-textarea {
+:is(.config-modal-box, .smb-modal-box) :is(.smb-input, .smb-select, .smb-textarea) {
   transition: border-color 120ms ease-out;
 }
 
-.config-modal-box .smb-btn,
-.smb-modal-box .smb-btn,
-.config-modal-box .smb-btn-icon,
-.smb-modal-box .smb-btn-icon {
+:is(.config-modal-box, .smb-modal-box) :is(.smb-btn, .smb-btn-icon) {
   transition: color 120ms ease-out, background-color 120ms ease-out, border-color 120ms ease-out, transform 80ms ease-out;
 }
 
-.config-modal-box .smb-btn:active:not(:disabled),
-.smb-modal-box .smb-btn:active:not(:disabled),
-.config-modal-box .smb-btn-icon:active:not(:disabled),
-.smb-modal-box .smb-btn-icon:active:not(:disabled) {
+:is(.config-modal-box, .smb-modal-box) :is(.smb-btn, .smb-btn-icon):active:not(:disabled) {
   transform: scale(0.98);
 }
 
@@ -479,44 +468,23 @@
   transition: color 120ms ease-out, background-color 120ms ease-out, border-color 120ms ease-out;
 }
 
-.config-modal-box .smb-btn:focus,
-.smb-modal-box .smb-btn:focus,
-.config-modal-box .smb-btn-icon:focus,
-.smb-modal-box .smb-btn-icon:focus,
+:is(.config-modal-box, .smb-modal-box) :is(.smb-btn, .smb-btn-icon):focus,
 .config-modal-box .smb-chip:focus {
   outline: none;
 }
 
-.config-modal-box .smb-input:focus,
-.config-modal-box .smb-input:focus-visible,
-.config-modal-box .smb-select:focus,
-.config-modal-box .smb-select:focus-visible,
-.config-modal-box .smb-textarea:focus,
-.config-modal-box .smb-textarea:focus-visible,
-.smb-modal-box .smb-input:focus,
-.smb-modal-box .smb-input:focus-visible,
-.smb-modal-box .smb-select:focus,
-.smb-modal-box .smb-select:focus-visible,
-.smb-modal-box .smb-textarea:focus,
-.smb-modal-box .smb-textarea:focus-visible {
+:is(.config-modal-box, .smb-modal-box) :is(.smb-input, .smb-select, .smb-textarea):is(:focus, :focus-visible) {
   outline: none;
   box-shadow: none;
   border-color: var(--color-texto-mutado);
 }
 
-.config-modal-box .smb-input:hover:not(:disabled):not(.is-invalid),
-.config-modal-box .smb-select:hover:not(:disabled):not(.is-invalid),
-.config-modal-box .smb-textarea:hover:not(:disabled):not(.is-invalid),
-.smb-modal-box .smb-input:hover:not(:disabled):not(.is-invalid),
-.smb-modal-box .smb-select:hover:not(:disabled):not(.is-invalid),
-.smb-modal-box .smb-textarea:hover:not(:disabled):not(.is-invalid) {
+:is(.config-modal-box, .smb-modal-box) :is(.smb-input, .smb-select, .smb-textarea):hover:not(:disabled):not(.is-invalid) {
   border-color: var(--color-primario);
 }
 
-.config-modal-box .smb-input::placeholder,
-.smb-modal-box .smb-input::placeholder,
-.config-modal-box option,
-.smb-modal-box option {
+:is(.config-modal-box, .smb-modal-box) .smb-input::placeholder,
+:is(.config-modal-box, .smb-modal-box) option {
   font-size: var(--smb-text-md);
   font-family: inherit;
 }
@@ -1153,40 +1121,32 @@
     animation-duration: 80ms;
   }
 
-  .config-modal-box,
-  .smb-modal-box,
-  .config-modal-box.closing,
-  .smb-modal-box.closing {
-    animation-name: smbOverlayFadeIn;
-    animation-duration: 80ms;
-  }
-
-  .config-modal-box.closing,
-  .smb-modal-box.closing {
-    animation-name: smbOverlayFadeOut;
-    animation-duration: 80ms;
-  }
-
-  .config-panel.config-panel--active {
-    animation-duration: 80ms;
-  }
-
-  .config-nav-label::after,
-  .config-modal-box .smb-btn,
-  .smb-modal-box .smb-btn,
-  .config-modal-box .smb-btn-icon,
-  .smb-modal-box .smb-btn-icon {
-    transition-duration: 0ms;
-    transform: none;
-  }
-
-  .config-modal-box .smb-btn:active:not(:disabled),
-  .smb-modal-box .smb-btn:active:not(:disabled),
-  .config-modal-box .smb-btn-icon:active:not(:disabled),
-  .smb-modal-box .smb-btn-icon:active:not(:disabled) {
-    transform: none;
-  }
+  .config-modal-box, .smb-modal-box { animation-name: smbOverlayFadeIn; animation-duration: 80ms; }
+  .config-modal-box.closing, .smb-modal-box.closing { animation-name: smbOverlayFadeOut; animation-duration: 80ms; }
+  .config-panel.config-panel--active { animation-duration: 80ms; }
+  .config-modal-box .smb-btn, .smb-modal-box .smb-btn, .config-modal-box .smb-btn-icon, .smb-modal-box .smb-btn-icon { transition-duration: 0ms; transform: none; }
+  .smb-floating-alert, .smb-floating-alert.is-closing { animation-duration: 0.01ms; }
 }
+
+.alert.smb-floating-alert {
+  position: fixed;
+  top: auto;
+  bottom: 20px;
+  left: 50%;
+  transform: translate3d(-50%, 0, 0);
+  z-index: 1100;
+  width: fit-content;
+  max-width: min(520px, calc(100vw - 2rem));
+  margin: 0;
+  background-color: var(--color-card);
+  border: 1px solid var(--color-card-border);
+  font-size: var(--smb-text-sm);
+  box-shadow: var(--shadow-card);
+  animation: smbToastEnter 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.alert.smb-floating-alert.is-closing { animation: smbToastExit 180ms ease-out forwards; }
+@keyframes smbToastEnter { from { opacity: 0; transform: translate3d(-50%, 8px, 0); } to { opacity: 1; transform: translate3d(-50%, 0, 0); } }
+@keyframes smbToastExit { from { opacity: 1; transform: translate3d(-50%, 0, 0); } to { opacity: 0; transform: translate3d(-50%, 8px, 0); } }
 
 /* ── TARJETA DE ENFOQUE PERSONAL EN DASHBOARD ────────────────────────── */
 .focus-objective-card {
