@@ -59,6 +59,7 @@
                 <input [type]="showLoginPassword() ? 'text' : 'password'" class="form-control" id="login-password"
                   name="password" [(ngModel)]="loginData.password" placeholder="Ingresa tu contraseña" required [disabled]="isLoading()">
                 <button class="btn btn-toggle-password" type="button" (click)="toggleLoginPassword()"
+                  [attr.aria-label]="showLoginPassword() ? 'Ocultar contraseña' : 'Mostrar contraseña'"
                   title="Mostrar u ocultar contraseña" [disabled]="isLoading()">
                   <span class="auth-icon-host" [hidden]="showLoginPassword()" aria-hidden="true">
                     <i data-lucide="eye" class="icon-sm"></i>
@@ -146,6 +147,7 @@
                     <input [type]="showRegPassword() ? 'text' : 'password'" class="form-control" id="reg-password"
                       name="password" [(ngModel)]="regData.password" placeholder="Mínimo 6 caracteres" required minlength="6" [disabled]="isLoading()">
                     <button class="btn btn-toggle-password" type="button" (click)="toggleRegPassword()"
+                      [attr.aria-label]="showRegPassword() ? 'Ocultar contraseña' : 'Mostrar contraseña'"
                       title="Mostrar u ocultar contraseña" [disabled]="isLoading()">
                       <span class="auth-icon-host" [hidden]="showRegPassword()" aria-hidden="true">
                         <i data-lucide="eye" class="icon-sm"></i>
