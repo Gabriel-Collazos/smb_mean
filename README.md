@@ -7,6 +7,13 @@ Plataforma web para la gestión integral del bienestar personal que centraliza e
 ![MongoDB](https://img.shields.io/badge/MongoDB-47A248?style=flat-square&logo=mongodb&logoColor=white)
 ![Angular](https://img.shields.io/badge/Angular-DD0031?style=flat-square&logo=angular&logoColor=white)
 
+### Demo en producción
+
+- **Frontend:** https://smb-web-29ml.onrender.com
+- **API (health check):** https://smb-api-gvc9.onrender.com/health
+
+> El backend corre en el plan gratuito de Render y entra en reposo tras 15 minutos sin tráfico; la primera petición tras ese periodo puede tardar hasta un minuto en responder.
+
 ---
 
 ## Estructura del Proyecto
@@ -38,23 +45,23 @@ SMB_web/
 │   │   └── styles.css        # Sistema de diseño con variables CSS para modo oscuro neutro
 │   ├── angular.json          # Configuración del espacio de trabajo y presupuestos de compilación
 │   ├── package.json          # Dependencias y scripts del cliente Angular
-│   └── vercel.json           # Reglas de reescritura para enrutamiento SPA en Vercel
+│   └── vercel.json           # Archivo heredado de reescritura para Vercel (el despliegue actual en Render no lo usa)
 │
 ├── .gitignore                # Reglas de exclusión de control de versiones
 └── README.md                 # Documentación técnica general del proyecto
 ```
 
-- **`backend/`**: Expone una API RESTful con seguridad en cabeceras HTTP (`helmet`), limitación de tasa de solicitudes (`express-rate-limit`), validación de formatos de identidad (`ObjectId`, email regex), autenticación por JSON Web Tokens y aislamiento multitenant en MongoDB (`userId`).
-- **`frontend/`**: Cliente SPA moderno construido sobre Angular con componentes Standalone, gestión reactiva de estado mediante Signals, inyección automática de tokens vía `authInterceptor`, protección de navegación con `authGuard` (verificación de expiración JWT), rutas con carga perezosa (_Lazy Loading_) y soporte para despliegue en Vercel.
+- **`backend/`**: Expone una API RESTful con seguridad en cabeceras HTTP (`helmet`), limitación de tasa de solicitudes (`express-rate-limit`), validación de entradas y formatos (`ObjectId`, rangos y tipos), autenticación por JSON Web Tokens (`HS256`) y aislamiento multitenant en MongoDB (`userId`).
+- **`frontend/`**: Cliente SPA construido sobre Angular 22 con componentes Standalone, gestión reactiva de estado mediante Signals, inyección automática de tokens vía `authInterceptor`, protección de navegación con `authGuard` (verificación de expiración JWT) y rutas con carga perezosa (_Lazy Loading_).
 
 ---
 
 ## Requisitos Previos
 
-- **Node.js**: Versión 18.x o superior (recomendado Node.js 20.x o 22.x LTS).
-- **npm**: Versión 9.x o superior.
+- **Node.js**: Versión `20.x` o superior (`"engines": { "node": ">=20" }` en `backend/package.json`).
+- **npm**: Versión `10.x` u `11.x` (`packageManager: npm@11.19.0` en `frontend/package.json`).
 - **MongoDB**: Instancia local del servidor de base de datos en el puerto `27017` o clúster en MongoDB Atlas.
-- **Angular CLI**: Versión 18.x o superior instalada de forma global (`npm install -g @angular/cli`).
+- **Angular CLI**: Versión `22.2.x` (`@angular/cli` y `@angular/build` están en `devDependencies` de `frontend/package.json`; no es obligatorio instalarlo de forma global si usas `npm start` o `npm run build`).
 
 ---
 
@@ -105,6 +112,14 @@ El servidor confirmará su inicio en terminal:
 [MongoDB] Conectado exitosamente: localhost/smb_db
 ```
 
+Para ejecutar las pruebas de integración del backend:
+
+```bash
+npm test
+```
+
+Las pruebas usan `node --test` contra una base de datos separada cuyo nombre termina en `_test` (derivada de `MONGO_URI` o `MONGO_URI_TEST`). El archivo `backend/tests/api.test.js` incluye una guardia que aborta la ejecución si la base de datos conectada no termina en `_test`, evitando tocar los datos reales, y limpia únicamente los registros creados durante la suite.
+
 ### 3. Configurar y Arrancar el Cliente Angular
 
 En una terminal independiente:
@@ -127,7 +142,14 @@ npm run build
 
 ## Endpoints de la API REST
 
-Base URL en desarrollo: `http://localhost:3000/api`
+Base URL en desarrollo: `http://localhost:3000/api` (y rutas raíz `/` y `/health`).
+
+### Estado y Salud
+
+| Método | Endpoint  | Acceso  | Descripción                                                                   |
+| ------ | --------- | ------- | ----------------------------------------------------------------------------- |
+| `GET`  | `/`       | Público | Respuesta informativa de estado de la API (`status`, `mensaje`, `version`).   |
+| `GET`  | `/health` | Público | Health check fuera de limitadores; responde `200` (`ok`) o `503` (`error`).   |
 
 ### Autenticación (`/api/auth`)
 
@@ -172,49 +194,77 @@ Base URL en desarrollo: `http://localhost:3000/api`
 
 ## Directrices para Despliegue en Producción
 
-### Despliegue del Backend (Render / Railway)
+### a. Base de Datos en MongoDB Atlas
 
-1. **Creación del Servicio Web:** Conectar el repositorio de GitHub y seleccionar la carpeta raíz como `backend` (o configurar `Root Directory: backend`).
-2. **Comando de Compilación (_Build Command_):**
-   ```bash
-   npm install
-   ```
-3. **Comando de Arranque (_Start Command_):**
-   ```bash
-   npm start
-   ```
-4. **Variables de Entorno en el Proveedor Cloud:**
+1. Crea un clúster gratuito (M0) en MongoDB Atlas en la región más cercana a tu servicio de Render.
+2. Crea un usuario de base de datos con permisos de lectura y escritura sobre la base `smb_db` (sin rol de administrador global).
+3. Configura el acceso de red (*Network Access*) restringido a las IPs de salida (*Outbound*) de tu servicio en Render (disponibles en Render > servicio > *Connect* > *Outbound*). Como alternativa más simple y menos estricta, puede usarse `0.0.0.0/0`.
+
+### b. Backend en Render (Web Service gratuito)
+
+1. Crea un **Web Service** conectado al repositorio:
+   - **Root Directory:** `backend`
+   - **Build Command:** `npm install`
+   - **Start Command:** `npm start`
+   - **Health Check Path:** `/health`
+   - **Región:** cercana al clúster de MongoDB Atlas.
+2. Configura las variables de entorno en Render (no definas `PORT`, ya que Render lo asigna automáticamente):
    - `NODE_ENV`: `production`
-   - `PORT`: `10000` (o el puerto asignado automáticamente por Render/Railway).
-   - `MONGO_URI`: Cadena de conexión provista por MongoDB Atlas (ej. `mongodb+srv://<usuario>:<password>@cluster0.mongodb.net/smb_db?retryWrites=true&w=majority`).
-   - `JWT_SECRET`: Cadena alfanumérica segura para la firma criptográfica de tokens.
-   - `CLIENT_URL`: URL del frontend en producción (ej. `https://tu-proyecto.vercel.app`), o varias separadas por coma.
-
-### Despliegue del Frontend (Vercel)
-
-1. **Importación del Proyecto:** Vincular el repositorio en Vercel.
-2. **Configuración del Proyecto (_Project Settings_):**
-   - **Root Directory:** Seleccionar `frontend`.
-   - **Framework Preset:** `Angular`.
-   - **Build Command:** `npm run build`
-   - **Output Directory:** `dist/frontend/browser`
-3. **Configuración de la URL de API de Producción:**
-   - En el archivo `frontend/src/environments/environment.ts`, actualiza `apiUrl` con la URL pública generada por tu backend:
-     ```typescript
-     export const environment = {
-       production: true,
-       apiUrl: "https://tu-backend-api.onrender.com/api",
-     };
+   - `MONGO_URI`: `mongodb+srv://<usuario>:<password>@<cluster>/smb_db?retryWrites=true&w=majority`
+   - `JWT_SECRET`: clave aleatoria larga (distinta a la de desarrollo, recomendada ≥ 32 caracteres). Puedes generarla con:
+     ```bash
+     node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
      ```
-4. **Enrutamiento SPA:** El repositorio incluye `frontend/vercel.json` con la directiva de reescritura hacia `/index.html`, evitando errores 404 al recargar rutas profundas (`/app`, `/auth`).
+   - `CLIENT_URL`: URL pública del frontend sin barra final ni ruta (ej. `https://tu-frontend.onrender.com`; admite varias separadas por coma).
+
+### c. Frontend en Render (Static Site)
+
+1. Antes de compilar para producción, actualiza `apiUrl` en `frontend/src/environments/environment.ts` con la URL pública del backend terminada en `/api`:
+   ```typescript
+   export const environment = {
+     production: true,
+     apiUrl: 'https://tu-backend-api.onrender.com/api'
+   };
+   ```
+2. Crea un **Static Site** en Render conectado al repositorio:
+   - **Root Directory:** `frontend`
+   - **Build Command:** `npm install && npm run build`
+   - **Publish Directory:** `dist/frontend/browser`
+   - Sin variables de entorno requeridas.
+
+### d. Regla de reescritura SPA en Render
+
+En la pestaña **Redirects/Rewrites** del Static Site en Render, agrega una regla para que recargar rutas como `/app` o `/auth` no devuelva `404`:
+- **Source:** `/*`
+- **Destination:** `/index.html`
+- **Action:** `Rewrite`
+
+### e. Orden recomendado de despliegue
+
+1. Despliega primero el backend para obtener su URL pública.
+2. Actualiza `apiUrl` en `frontend/src/environments/environment.ts` y despliega el frontend.
+3. Actualiza la variable `CLIENT_URL` del backend en Render con la URL pública del frontend.
+
+### f. Limitaciones del plan gratuito
+
+- El Web Service gratuito de Render se duerme tras 15 minutos sin tráfico; las horas gratuitas de Render se comparten entre servicios.
+- El nivel gratuito de MongoDB Atlas cuenta con 512 MB de almacenamiento y no incluye copias de seguridad automáticas.
 
 ---
 
 ## Seguridad y Resiliencia Implementada
 
-1. **Cifrado de Credenciales:** Hashing unidireccional de contraseñas con `bcryptjs` en el hook `pre('save')` del esquema de usuario.
-2. **Mitigación de Ataques con Helmet:** Configuración de cabeceras de respuesta HTTP defensivas (`nosniff`, `X-Frame-Options`, supresión de `X-Powered-By`).
-3. **Limitador de Tasa (Rate Limiting):** Límite estricto de 30 solicitudes por IP cada 15 minutos en `/api/auth`, protegiendo el sistema de ataques de fuerza bruta.
-4. **Aislamiento Multitenant:** Todas las consultas en colecciones privadas incluyen el filtro obligatorio `{ userId: req.usuario._id }` obtenido tras la verificación del token JWT.
-5. **Validación Preventiva de Parámetros:** Chequeo de integridad en identificadores MongoDB mediante `mongoose.Types.ObjectId.isValid()`, previniendo errores 500 no controlados.
-6. **Optimización de Recursos Estáticos:** Imágenes de portada optimizadas en formato WebP con remuestreo eficiente, reduciendo drásticamente la transferencia de red con tiempos de compilación menores a 6 segundos.
+1. **Cifrado de Credenciales:** Hashing unidireccional de contraseñas con `bcryptjs` (10 rondas) en el hook `pre('save')` de `User`.
+2. **Autenticación JWT estricta:** Firma con vigencia de 7 días (`HS256`), verificación con algoritmo fijado (`algorithms: ['HS256']`) y cabecera `Authorization: Bearer <token>` con espacio obligatorio.
+3. **Mitigación de Ataques con Helmet:** Cabeceras HTTP defensivas mediante `helmet({ crossOriginResourcePolicy: false })`.
+4. **Limitador de Tasa (Rate Limiting) y Proxy:** `app.set('trust proxy', 1)` para operar detrás de reverse proxy; `loginLimiter` (15 intentos fallidos por IP cada 15 minutos, `skipSuccessfulRequests: true`), `registroLimiter` (15 solicitudes por IP cada 15 minutos) y `generalLimiter` (500 solicitudes por IP cada 15 minutos en `/api`).
+5. **Validación de Entradas y Sanitización NoSQL:** `mongoSanitize` elimina claves con `$` o `.` en `body`, `params` y `query` (compatible con `req.query` de Express 5). `validator.js` valida cuerpo objeto, `ObjectId`, longitudes máximas, tipos estrictos, `peso` (`0–700`), `series` (`1–100`), `repeticiones` (`1–1000`), máx. 50 ejercicios por rutina, contraseñas de hasta 72 bytes UTF-8 en registro/cambio (256 en login) y `fechaNacimiento` válida (≥ 1900 y no futura).
+6. **CORS por Entorno y Manejo de Errores:** Orígenes `localhost` y `127.0.0.1` permitidos solo fuera de `production`; en producción solo se permiten los orígenes definidos en `CLIENT_URL` (normalizando barras finales). Ocultamiento de errores internos en producción, mapeo de JSON inválido/duplicados (`400`) y apagado ordenado ante `SIGTERM`, `unhandledRejection` y `uncaughtException`.
+7. **Aislamiento Multitenant:** Todas las consultas privadas filtran o validan pertenencia por `userId` contra `req.usuario._id`.
+
+---
+
+## Notas de Uso
+
+- **Registro abierto:** cualquier persona puede crear una cuenta desde `/auth`.
+- **Colección inicial de lecturas:** al iniciar sesión por primera vez en el panel (`cargarDatos` en el dashboard), si la cuenta no tiene libros en la base de datos ni la marca local `smb_seed_libros_<userId>`, el frontend siembra automáticamente una colección inicial de 5 libros recomendados (`sembrarLibrosIniciales`).
