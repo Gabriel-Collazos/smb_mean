@@ -30,6 +30,7 @@ SMB_web/
 │   │   ├── models/           # Esquemas de Mongoose con validación tipada y reglas de integridad
 │   │   ├── routes/           # Mapeo modular de rutas API protegidas
 │   │   └── server.js         # Servidor Express, seguridad Helmet, Rate Limiter y CORS dinámico
+│   ├── tests/                # Pruebas de integración del backend (api.test.js)
 │   ├── .env.example          # Plantilla de variables de entorno para desarrollo y producción
 │   └── package.json          # Dependencias y scripts de ejecución del backend
 │
@@ -146,10 +147,10 @@ Base URL en desarrollo: `http://localhost:3000/api` (y rutas raíz `/` y `/healt
 
 ### Estado y Salud
 
-| Método | Endpoint  | Acceso  | Descripción                                                                   |
-| ------ | --------- | ------- | ----------------------------------------------------------------------------- |
-| `GET`  | `/`       | Público | Respuesta informativa de estado de la API (`status`, `mensaje`, `version`).   |
-| `GET`  | `/health` | Público | Health check fuera de limitadores; responde `200` (`ok`) o `503` (`error`).   |
+| Método | Endpoint  | Acceso  | Descripción                                                                 |
+| ------ | --------- | ------- | --------------------------------------------------------------------------- |
+| `GET`  | `/`       | Público | Respuesta informativa de estado de la API (`status`, `mensaje`, `version`). |
+| `GET`  | `/health` | Público | Health check fuera de limitadores; responde `200` (`ok`) o `503` (`error`). |
 
 ### Autenticación (`/api/auth`)
 
@@ -198,7 +199,7 @@ Base URL en desarrollo: `http://localhost:3000/api` (y rutas raíz `/` y `/healt
 
 1. Crea un clúster gratuito (M0) en MongoDB Atlas en la región más cercana a tu servicio de Render.
 2. Crea un usuario de base de datos con permisos de lectura y escritura sobre la base `smb_db` (sin rol de administrador global).
-3. Configura el acceso de red (*Network Access*) restringido a las IPs de salida (*Outbound*) de tu servicio en Render (disponibles en Render > servicio > *Connect* > *Outbound*). Como alternativa más simple y menos estricta, puede usarse `0.0.0.0/0`.
+3. Configura el acceso de red (_Network Access_) restringido a las IPs de salida (_Outbound_) de tu servicio en Render (disponibles en Render > servicio > _Connect_ > _Outbound_). Como alternativa más simple y menos estricta, puede usarse `0.0.0.0/0`.
 
 ### b. Backend en Render (Web Service gratuito)
 
@@ -223,7 +224,7 @@ Base URL en desarrollo: `http://localhost:3000/api` (y rutas raíz `/` y `/healt
    ```typescript
    export const environment = {
      production: true,
-     apiUrl: 'https://tu-backend-api.onrender.com/api'
+     apiUrl: "https://tu-backend-api.onrender.com/api",
    };
    ```
 2. Crea un **Static Site** en Render conectado al repositorio:
@@ -235,6 +236,7 @@ Base URL en desarrollo: `http://localhost:3000/api` (y rutas raíz `/` y `/healt
 ### d. Regla de reescritura SPA en Render
 
 En la pestaña **Redirects/Rewrites** del Static Site en Render, agrega una regla para que recargar rutas como `/app` o `/auth` no devuelva `404`:
+
 - **Source:** `/*`
 - **Destination:** `/index.html`
 - **Action:** `Rewrite`
